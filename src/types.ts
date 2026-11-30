@@ -154,12 +154,15 @@ export interface CustomFramework {
   ownerEmail?: string;
 }
 
+export type ApiKeyScope = 'audits:read' | 'audits:write';
+
 export interface ApiKey {
   id: string;
   name: string;
   key?: string;
   keyHash?: string;
   keyPreview?: string;
+  scopes?: ApiKeyScope[];
   createdAt: string;
   lastUsedAt?: string;
   status: 'active' | 'revoked';
