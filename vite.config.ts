@@ -11,8 +11,13 @@ export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: [
         { find: '@', replacement: path.resolve(__dirname, '.') },
+        { find: /^react$/, replacement: path.resolve(__dirname, 'node_modules/react') },
+        { find: /^react\/(.*)$/, replacement: path.resolve(__dirname, 'node_modules/react/$1') },
+        { find: /^react-dom$/, replacement: path.resolve(__dirname, 'node_modules/react-dom') },
+        { find: /^react-dom\/(.*)$/, replacement: path.resolve(__dirname, 'node_modules/react-dom/$1') },
         ...(hasLocalFirebase ? [
           { find: /(.*)firebase-applet-config\.json$/, replacement: localFirebaseConfig }
         ] : [])

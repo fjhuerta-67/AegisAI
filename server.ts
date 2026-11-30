@@ -3505,6 +3505,7 @@ async function startServer() {
       if (
         cleanPath.startsWith('/@') ||
         cleanPath.startsWith('/src/') ||
+        cleanPath.startsWith('/node_modules/') ||
         cleanPath.includes('/node_modules/.vite') ||
         cleanPath.endsWith('.ts') ||
         cleanPath.endsWith('.tsx')
@@ -5709,7 +5710,7 @@ async function startServer() {
     const vitePkg = 'vite';
     const { createServer: createViteServer } = await import(vitePkg);
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: { port: 24678 + (PORT - 3000) } },
       appType: "spa",
     });
     app.use(vite.middlewares);
