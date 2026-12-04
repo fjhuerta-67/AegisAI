@@ -26,3 +26,5 @@ scripts/argolis/config.env
 __pycache__/
 *.pyc
 
+# Confidential client documents & artifacts
+*[Cc]oppel*
