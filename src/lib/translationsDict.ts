@@ -265,6 +265,12 @@ export const EXACT_TRANSLATIONS: Record<string, { en: string; pt?: string; fr?: 
     fr: 'Nouvel Audit',
     de: 'Neues Audit',
   },
+  'Priorización inicial': {
+    en: 'Initial Prioritization',
+    pt: 'Priorização Inicial',
+    fr: 'Priorisation Initiale',
+    de: 'Erste Priorisierung',
+  },
   'Auditar Google Cloud': {
     en: 'Audit Google Cloud',
     pt: 'Auditar Google Cloud',

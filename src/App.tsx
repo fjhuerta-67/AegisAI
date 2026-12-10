@@ -23,6 +23,7 @@ const ApiConnectionView = lazy(() => import('./components/api/ApiConnectionView'
 const ArchitectureView = lazy(() => import('./components/architecture/ArchitectureView').then(m => ({ default: m.ArchitectureView })));
 const AdminSettingsView = lazy(() => import('./components/admin/AdminSettingsView').then(m => ({ default: m.AdminSettingsView })));
 const GcpLiveScannerView = lazy(() => import('./components/gcp/GcpLiveScannerView').then(m => ({ default: m.GcpLiveScannerView })));
+const InitialPrioritizationView = lazy(() => import('./components/prioritization/InitialPrioritizationView').then(m => ({ default: m.InitialPrioritizationView })));
 
 export default function App() {
   return (
@@ -365,6 +366,12 @@ function AppContent() {
                 initialDescription={remediatedPrefill?.description}
                 initialSystemName={remediatedPrefill?.systemName}
               />
+            </div>
+          )}
+
+          {currentView === 'initial_prioritization' && (
+            <div className="flex-1 overflow-y-auto">
+              <InitialPrioritizationView />
             </div>
           )}
 

@@ -1,11 +1,11 @@
 import React from 'react';
-import { LayoutDashboard, PlusCircle, BookOpen, LogOut, Settings, Cloud, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, BookOpen, LogOut, Settings, Cloud, ShieldCheck, Sliders } from 'lucide-react';
 import { auth } from '../../lib/firebase';
 import { signOut } from 'firebase/auth';
 import { GoogleCloudIcon, GoogleCloudLogo } from './BrandAssets';
 import { LanguageSelector, useLanguage } from '../../lib/i18n';
 
-export type ViewType = 'dashboard' | 'form' | 'form_iso' | 'form_full' | 'form_custom' | 'gcp_scanner' | 'report' | 'catalog' | 'api' | 'architecture' | 'settings';
+export type ViewType = 'dashboard' | 'form' | 'form_iso' | 'form_full' | 'form_custom' | 'gcp_scanner' | 'initial_prioritization' | 'report' | 'catalog' | 'api' | 'architecture' | 'settings';
 
 interface SidebarProps {
   currentView: ViewType;
@@ -18,9 +18,10 @@ export function Sidebar({ currentView, setView, onLogout }: SidebarProps) {
   const navItems = [
     { id: 'dashboard', num: '01', label: t('Panel Principal'), icon: LayoutDashboard },
     { id: 'form', num: '02', label: t('Nueva Auditoría'), icon: PlusCircle },
-    { id: 'gcp_scanner', num: '03', label: t('Auditar Google Cloud'), icon: Cloud },
-    { id: 'catalog', num: '04', label: t('Catálogos AI'), icon: BookOpen },
-    { id: 'settings', num: '05', label: t('Configuración'), icon: Settings },
+    { id: 'initial_prioritization', num: '03', label: t('Priorización inicial'), icon: Sliders },
+    { id: 'gcp_scanner', num: '04', label: t('Auditar Google Cloud'), icon: Cloud },
+    { id: 'catalog', num: '05', label: t('Catálogos AI'), icon: BookOpen },
+    { id: 'settings', num: '06', label: t('Configuración'), icon: Settings },
   ] as const;
 
   const handleLogout = async () => {

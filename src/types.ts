@@ -283,3 +283,92 @@ export interface GCPScanRequest {
   targetLevel?: VerificationLevel;
 }
 
+// ==========================================
+// Priorización Inicial & Delta Governance
+// ==========================================
+
+export type AnalyticalPerspectiveId = 
+  | 'delta_standard'
+  | 'banking_finance'
+  | 'retail_ecommerce'
+  | 'ciso_zerotrust'
+  | 'eu_ai_act';
+
+export interface PerspectiveConfig {
+  id: AnalyticalPerspectiveId;
+  name: string;
+  shortDescription: string;
+  defaultWeights: {
+    businessImpact: number;
+    technicalFeasibility: number;
+    regulatoryViability: number;
+  };
+  focusAreas: string[];
+  regulatoryStrictness: 'Equilibrado' | 'Alto' | 'Extremo' | 'Crítico';
+  primaryFrameworks: string[];
+}
+
+export type RiskTier = 'BAJO' | 'MEDIO' | 'ALTO' | 'CRÍTICO';
+
+export type ImplementationWave = 
+  | 'Ola 1: Fast-Track Inmediato'
+  | 'Ola 2: Estratégico con Hardening'
+  | 'Ola 3: Alto Riesgo / Sandbox';
+
+export interface GuardrailChecklistItem {
+  id: string;
+  title: string;
+  priority: 'CRÍTICO' | 'ALTO' | 'MEDIO';
+  frameworkClause: string;
+  detail: string;
+  gcpControl: string;
+}
+
+export interface DeltaProject {
+  id: string;
+  name: string;
+  description: string;
+  businessUnit: string;
+  dataTypes: string[];
+  deploymentTarget?: string;
+  
+  // 3D Raw Coordinates (0 to 100)
+  businessImpact: number;        // X: Criterio 1 Cliente (Valor de Negocio)
+  technicalFeasibility: number;  // Y: Criterio 2 Cliente (Factibilidad Técnica)
+  regulatoryComplexity: number;  // Complejidad Normativa / Esfuerzo de Cumplimiento (0 = fácil, 100 = bloqueo extremo)
+  regulatoryViability: number;   // Z: Viabilidad Normativa = 100 - regulatoryComplexity (0 a 100)
+
+  // Computed Analytical Outputs
+  deltaOriginalRank: number;     // Posición original del cliente en el taller Delta (#1, #2...)
+  aegisFinalScore: number;       // Score balanceado 3D (0 a 100)
+  aegisFinalRank: number;        // Nueva posición calculada por AegisAI
+  rankShift: number;             // Desplazamiento (deltaOriginalRank - aegisFinalRank: >0 sube, <0 baja)
+  
+  riskTier: RiskTier;
+  implementationWave: ImplementationWave;
+  estimatedWeeksToCompliance: number;
+  frameworksTriggered: string[];
+  guardrailsChecklist: GuardrailChecklistItem[];
+  rationale: string;
+}
+
+export interface DeltaPrioritizationResult {
+  perspective: AnalyticalPerspectiveId;
+  perspectiveConfig: PerspectiveConfig;
+  weights: {
+    businessImpact: number;
+    technicalFeasibility: number;
+    regulatoryViability: number;
+  };
+  projects: DeltaProject[];
+  summary: {
+    totalProjects: number;
+    wave1Count: number;
+    wave2Count: number;
+    wave3Count: number;
+    avgRegulatoryViability: number;
+    criticalRiskCount: number;
+  };
+  analyzedAt: string;
+}
+
