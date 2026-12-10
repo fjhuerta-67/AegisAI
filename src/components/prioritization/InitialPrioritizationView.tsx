@@ -705,7 +705,7 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
           onClick={() => setActiveTab('ALL')}
           className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all duration-200 flex items-center gap-2 ml-auto cursor-pointer ${
             activeTab === 'ALL'
-              ? 'bg-slate-900 text-white border border-slate-800 shadow-xs'
+              ? 'bg-white text-[#1A73E8] border border-slate-200/90 shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 border border-transparent'
           }`}
         >

@@ -169,16 +169,16 @@ export const Delta2DMatrix: React.FC<Delta2DMatrixProps> = ({
                   </div>
 
                   {/* Micro Tooltip */}
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 p-2 bg-slate-900 text-white rounded-xl text-left shadow-2xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
-                    <p className="text-xs font-bold text-white truncate">{p.name}</p>
-                    <p className="text-[10px] text-slate-300 truncate">{p.businessUnit}</p>
-                    <div className="mt-1 flex items-center justify-between text-[10px] text-slate-300 border-t border-slate-700 pt-1">
+                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 p-2.5 bg-white border border-slate-200/90 text-slate-800 rounded-xl text-left shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+                    <p className="text-xs font-bold text-slate-900 truncate">{p.name}</p>
+                    <p className="text-[10px] text-slate-500 truncate">{p.businessUnit}</p>
+                    <div className="mt-1 flex items-center justify-between text-[10px] text-slate-600 border-t border-slate-100 pt-1 font-mono">
                       <span>X: {p.businessImpact} | Y: {p.technicalFeasibility}</span>
-                      <span className="font-bold text-blue-300">Z: {p.regulatoryViability}</span>
+                      <span className="font-bold text-[#1A73E8]">Z: {p.regulatoryViability}</span>
                     </div>
                     {isQuickWinFalsePositive && (
-                      <div className="mt-1 text-[9px] font-bold text-rose-300 flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3 text-rose-400" />
+                      <div className="mt-1 text-[9px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3 text-rose-600" />
                         Bloqueado a Ola 3 por normativa
                       </div>
                     )}
