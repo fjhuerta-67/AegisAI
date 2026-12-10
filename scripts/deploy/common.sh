@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for the AegisAI Google Cloud / Enterprise GCP deployment scripts.
+# Shared helpers for the AegisAI Google Cloud deployment scripts.
 # Source this file; do not execute it. Nothing here prints access tokens or secret values.
 
 AEGIS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

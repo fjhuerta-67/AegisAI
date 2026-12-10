@@ -5,9 +5,12 @@ FROM node:22-slim AS builder
 
 WORKDIR /app
 
+# Actualizar npm a la versión más reciente
+RUN npm install -g npm@latest
+
 # Instalar dependencias (deterministas, a partir de package-lock.json)
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
 # Copiar código fuente y archivos de configuración
 COPY . .
@@ -33,12 +36,15 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
 
+# Actualizar npm a la versión más reciente
+RUN npm install -g npm@latest
+
 # Crear usuario y grupo de sistema sin privilegios root (Debian/Linux estándar)
 RUN groupadd -r aegisgroup && useradd -r -g aegisgroup aegisuser
 
 # Instalar únicamente dependencias de producción
 COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
 # Copiar artefactos compilados, catálogos normativos y manuales desde la etapa builder.
 # firebase-applet-config*.json: el servidor usa el .local.json si existe (misma configuración que el frontend).

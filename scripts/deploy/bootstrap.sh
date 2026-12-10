@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# AegisAI - one-time, idempotent Google Cloud setup (enterprise-aware).
+# AegisAI - one-time, idempotent Google Cloud setup (Enterprise GCP aware).
 #
 # Additive only: enables APIs, creates the dedicated build/runtime service accounts and grants
 # their roles, generates the admin-token secret, and creates the Firestore database and the
@@ -71,7 +71,7 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# Enterprise GCP disables automatic grants to default service accounts, so builds run as a dedicated SA
+# Restricted enterprise organizations disable automatic grants to default service accounts, so builds run as a dedicated SA
 # with only the roles they need.
 section "3. Build service account ($BUILD_SA_NAME)"
 ensure_sa "$BUILD_SA_NAME" "AegisAI Cloud Build"

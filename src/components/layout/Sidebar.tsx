@@ -17,8 +17,8 @@ export function Sidebar({ currentView, setView, onLogout }: SidebarProps) {
   const { t } = useLanguage();
   const navItems = [
     { id: 'dashboard', num: '01', label: t('Panel Principal'), icon: LayoutDashboard },
-    { id: 'form', num: '02', label: t('Nueva Auditoría'), icon: PlusCircle },
-    { id: 'initial_prioritization', num: '03', label: t('Priorización inicial'), icon: Sliders },
+    { id: 'initial_prioritization', num: '02', label: t('Priorización Inicial'), icon: Sliders },
+    { id: 'form', num: '03', label: t('Nueva Auditoría'), icon: PlusCircle },
     { id: 'gcp_scanner', num: '04', label: t('Auditar Google Cloud'), icon: Cloud },
     { id: 'catalog', num: '05', label: t('Catálogos AI'), icon: BookOpen },
     { id: 'settings', num: '06', label: t('Configuración'), icon: Settings },

@@ -352,6 +352,20 @@ export interface DeltaProject {
   rationale: string;
 }
 
+export type RawDeltaProject = Omit<
+  DeltaProject,
+  | 'deltaOriginalRank'
+  | 'aegisFinalScore'
+  | 'aegisFinalRank'
+  | 'rankShift'
+  | 'riskTier'
+  | 'implementationWave'
+  | 'estimatedWeeksToCompliance'
+  | 'frameworksTriggered'
+  | 'guardrailsChecklist'
+  | 'rationale'
+>;
+
 export interface DeltaPrioritizationResult {
   perspective: AnalyticalPerspectiveId;
   perspectiveConfig: PerspectiveConfig;

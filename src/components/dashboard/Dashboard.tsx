@@ -14,6 +14,7 @@ import {
   Layers, 
   Info,
   SlidersHorizontal,
+  Sliders,
   Check,
   X,
   Lock,
@@ -27,13 +28,14 @@ import { useLanguage, CHAPTER_INFO_I18N } from '../../lib/i18n';
 interface DashboardProps {
   audits: AuditReport[];
   onNewAudit: () => void;
+  onPrioritization?: () => void;
   onViewAudit: (id: string) => void;
   onDeleteAudit: (id: string) => void;
   onSeedAudits?: () => Promise<void> | void;
   isSeeding?: boolean;
 }
 
-export function Dashboard({ audits, onNewAudit, onViewAudit, onDeleteAudit, onSeedAudits, isSeeding }: DashboardProps) {
+export function Dashboard({ audits, onNewAudit, onPrioritization, onViewAudit, onDeleteAudit, onSeedAudits, isSeeding }: DashboardProps) {
   const { lang, t } = useLanguage();
   const [filter, setFilter] = useState<'All' | 'High' | 'Low'>('All');
   const [standardView, setStandardView] = useState<'ALL' | 'AISVS' | 'ISO42001' | 'DUAL' | 'CUSTOM'>('ALL');
@@ -467,6 +469,17 @@ export function Dashboard({ audits, onNewAudit, onViewAudit, onDeleteAudit, onSe
                 title="Cargar 5 auditorías de ejemplo completas en aegis-ai-db"
               >
                 {isSeeding ? 'Cargando...' : '⚡ Cargar 5 Auditorías'}
+              </Button>
+            )}
+            {onPrioritization && (
+              <Button 
+                variant="secondary" 
+                onClick={onPrioritization} 
+                className="cursor-pointer font-bold px-3.5 py-2 text-xs border border-blue-200 text-blue-700 bg-blue-50/70 hover:bg-blue-100/80 transition-all rounded-xl shadow-2xs flex items-center gap-1.5"
+                title="Taller Delta: Re-priorización 3D y evaluación de complejidad normativa antes de la auditoría"
+              >
+                <Sliders size={14} className="text-[#1A73E8]" />
+                {t('Priorización inicial')}
               </Button>
             )}
             <Button variant="accent" onClick={onNewAudit} className="cursor-pointer font-bold px-4 py-2 rounded-xl shadow-xs">

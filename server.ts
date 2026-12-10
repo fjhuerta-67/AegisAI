@@ -506,7 +506,7 @@ function saveToRuntimeAuditsCache(report: Record<string, any>): void {
 /**
  * Server-side persistence of completed AuditReports via Firebase Admin SDK (`aegis-ai-db`).
  * Ensures every completed evaluation is durably stored in Firestore (`collection('audits')`)
- * even if the client SSE connection drops, the user is authenticated via Enterprise IAP without
+ * even if the client SSE connection drops, the user is authenticated via Cloud IAP without
  * an active Firebase Auth browser session, or client-side WebChannel writes are blocked.
  */
 export async function persistAuditReportOnServer(
@@ -5700,8 +5700,158 @@ async function startServer() {
     }
   });
 
+  app.post('/api/prioritization/convert-text', express.json({ limit: '10mb' }), async (req, res) => {
+    try {
+      const { text, perspective = 'delta_standard', datasetName = '' } = req.body || {};
+      const rawText = String(text || '').trim();
 
-  // Servir manuales PDF oficiales generados
+      if (!rawText || rawText.length < 5) {
+        return res.status(400).json({ error: 'El texto proporcionado es demasiado corto o está vacío.' });
+      }
+
+      // Truncate if unreasonably huge to prevent prompt overflow
+      const sanitizedText = rawText.slice(0, 50000);
+
+      const prioritizationSchema = {
+        type: Type.OBJECT,
+        properties: {
+          datasetName: {
+            type: Type.STRING,
+            description: 'A concise, professional title for this project portfolio or workshop session (e.g. "Taller Delta Logística Q3", "Iniciativas IA Banca Móvil", "Casos de Uso Omnicanal").'
+          },
+          summary: {
+            type: Type.STRING,
+            description: 'A 1-2 sentence executive summary of the identified initiatives and their general domain.'
+          },
+          projects: {
+            type: Type.ARRAY,
+            description: 'Array of discrete AI initiatives/projects parsed or extracted from the text.',
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                id: {
+                  type: Type.STRING,
+                  description: 'Short alphanumeric ID (e.g. PRJ-01, PRJ-02, RET-01).'
+                },
+                name: {
+                  type: Type.STRING,
+                  description: 'Clear, concise name of the AI use case or system.'
+                },
+                description: {
+                  type: Type.STRING,
+                  description: 'Concise summary of what the AI system does, inputs, outputs, and business value.'
+                },
+                businessUnit: {
+                  type: Type.STRING,
+                  description: 'Business unit or department (e.g. Operaciones, Ventas, Finanzas, Legal, TI, Recursos Humanos).'
+                },
+                dataTypes: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: 'Categories of data handled (e.g. Datos de Clientes, Transacciones, Documentos Internos, Biometría).'
+                },
+                deploymentTarget: {
+                  type: Type.STRING,
+                  description: 'Inferred or recommended deployment target (e.g. "Vertex AI + Cloud Run", "Gemini 3.8 Flash", "BigQuery ML", "GKE Private Cluster").'
+                },
+                businessImpact: {
+                  type: Type.NUMBER,
+                  description: 'Estimated or stated Business Impact score from 0 to 100 (100 = transformative revenue or efficiency lift).'
+                },
+                technicalFeasibility: {
+                  type: Type.NUMBER,
+                  description: 'Estimated or stated Technical Feasibility score from 0 to 100 (100 = off-the-shelf, ready data, immediate deployment).'
+                },
+                regulatoryComplexity: {
+                  type: Type.NUMBER,
+                  description: 'Estimated Regulatory Complexity / Governance effort score from 0 to 100 (100 = extreme risk, banking regulation, sensitive PII).'
+                },
+                regulatoryViability: {
+                  type: Type.NUMBER,
+                  description: 'Regulatory Viability score from 0 to 100 (typically 100 - regulatoryComplexity, minimum 5, maximum 95).'
+                }
+              },
+              required: [
+                'id',
+                'name',
+                'description',
+                'businessUnit',
+                'dataTypes',
+                'businessImpact',
+                'technicalFeasibility',
+                'regulatoryComplexity',
+                'regulatoryViability'
+              ]
+            }
+          }
+        },
+        required: ['projects', 'datasetName']
+      };
+
+      const sysInstruction = `You are AegisAI's Senior Enterprise AI Architect and Governance Auditor (specialized in Google Cloud SAIF, ISO/IEC 42001, OWASP AI-SVS, and EU AI Act).
+Your mission is to parse raw text, workshop transcripts, meeting notes, bullet lists, markdown tables, or unstructured project ideas into a structured portfolio of AI projects for Delta Prioritization.
+Analytical Perspective Hint: "${perspective}".
+
+Rules:
+1. Extract every distinct AI project, use case, or automation idea. If there is only one project described, output a 1-element array. If multiple are listed, parse all of them. If the text is a raw CSV/TSV or semi-structured list, faithfully extract every row.
+2. If numeric values for impact, feasibility, or complexity are provided in the text (e.g. 'impacto 80', 'viabilidad 90', 'riesgo medio', 'alto', 'bajo'), map them to a 0-100 scale (Bajo=20-30, Medio=45-55, Alto=70-80, Crítico=85-95).
+3. If numeric scores are NOT provided in the user's text, intelligently infer and calibrate realistic, differentiated scores based on:
+   - businessImpact (0-100): How much direct revenue, speed, or cost savings it drives.
+   - technicalFeasibility (0-100): High (80-95) for simple RAG or text classification; Medium (50-70) for multi-agent workflows; Lower (30-50) for fine-tuning or custom multimodal vision with legacy systems.
+   - regulatoryComplexity (0-100): Low (10-25) for internal FAQ/public search; Medium (35-55) for customer bots or operational drafting; High (65-90) for financial decisions, credit scoring, HR hiring, health/biometrics, or sensitive personal data.
+   - regulatoryViability (0-100): Must equal (100 - regulatoryComplexity), clamped between 5 and 95.
+4. Ensure valid IDs (e.g. PRJ-01, PRJ-02, etc.).
+5. If the user provided a title or datasetName, use or refine it. Otherwise propose an executive title in "datasetName".
+6. Return strictly valid JSON matching the schema.`;
+
+      const prompt = `Parse and convert the following raw input into a structured Delta Prioritization project portfolio:\n\n${sanitizedText}`;
+
+      const aiRes = await executeAIWithFallback(
+        [{ text: prompt }],
+        prioritizationSchema,
+        sysInstruction
+      );
+
+      const parsed = JSON.parse(aiRes.text);
+
+      if (!parsed || !Array.isArray(parsed.projects) || parsed.projects.length === 0) {
+        return res.status(422).json({ error: 'El modelo no pudo identificar proyectos válidos en el texto proporcionado.' });
+      }
+
+      // Ensure data sanity
+      const sanitizedProjects = parsed.projects.map((p: any, idx: number) => {
+        const impact = Math.min(100, Math.max(0, Number(p.businessImpact) || 50));
+        const feasibility = Math.min(100, Math.max(0, Number(p.technicalFeasibility) || 50));
+        const complexity = Math.min(100, Math.max(0, Number(p.regulatoryComplexity) || 35));
+        const viability = Math.min(100, Math.max(0, Number(p.regulatoryViability) || (100 - complexity)));
+
+        return {
+          id: String(p.id || `PRJ-${String(idx + 1).padStart(2, '0')}`).trim(),
+          name: String(p.name || `Iniciativa ${idx + 1}`).trim(),
+          description: String(p.description || '').trim(),
+          businessUnit: String(p.businessUnit || 'General').trim(),
+          dataTypes: Array.isArray(p.dataTypes) && p.dataTypes.length > 0 ? p.dataTypes.map((d: any) => String(d).trim()) : ['Datos Internos'],
+          deploymentTarget: String(p.deploymentTarget || 'Cloud Run + Vertex AI').trim(),
+          businessImpact: impact,
+          technicalFeasibility: feasibility,
+          regulatoryComplexity: complexity,
+          regulatoryViability: viability,
+        };
+      });
+
+      return res.json({
+        success: true,
+        datasetName: parsed.datasetName || datasetName || 'Taller Delta IA',
+        summary: parsed.summary || `${sanitizedProjects.length} proyectos estructurados exitosamente.`,
+        projects: sanitizedProjects,
+        modelUsed: aiRes.modelUsed
+      });
+    } catch (err: any) {
+      console.error('[Prioritization Convert Error]:', err);
+      return res.status(500).json({ error: `Error al procesar el texto con IA: ${err.message || 'Error desconocido'}` });
+    }
+  });
+
   const pdfManualsDir = path.join(process.cwd(), 'docs', 'manuales_pdf');
   app.use('/docs/manuales_pdf', express.static(pdfManualsDir));
 

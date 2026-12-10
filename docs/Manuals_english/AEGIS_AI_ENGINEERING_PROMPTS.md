@@ -584,7 +584,7 @@ The prompt log is structured in two major parts:
 - **Timestamp:** `2026-09-18T00:55:42Z`
 - **Category:** `Identity and Access`
 - **English Instruction:**
-> Question: I have my project on an Enterprise GCP environment outside my internal Google environment. What do I need to configure in my project so you can build the application? Create an identity?
+> Question: I have my project on an external demo environment outside my corporate organization. What do I need to configure in my project so you can build the application? Create an identity?
 
 ### Prompt #90 — [Network and Authentication]
 - **Timestamp:** `2026-09-18T00:56:58Z`
@@ -826,7 +826,7 @@ The prompt log is structured in two major parts:
 > 80.51 npm error code ECONNREFUSED                                                                                    
 > 80.51 npm error syscall connect                                                                                      
 > 80.51 npm error errno ECONNREFUSED                                                                                   
-> 80.51 npm error FetchError: request to http://airlock-proxy.uplink.goog:999/npm/artifact-foundry-prod/ah-3p-staging-npm/setimmediate/-/setimmediate-1.0.5.tgz failed, reason: connect ECONNREFUSED 127.0.0.1:999
+> 80.51 npm error FetchError: request to http://internal-proxy.local:999/npm/artifact-foundry-prod/ah-3p-staging-npm/setimmediate/-/setimmediate-1.0.5.tgz failed, reason: connect ECONNREFUSED 127.0.0.1:999
 > 80.51 npm error     at ClientRequest.<anonymous> (/usr/local/lib/node_modules/npm/node_modules/minipass-fetch/lib/index.js:130:14)
 > 80.51 npm error     at ClientRequest.emit (node:events:519:28)
 > 80.51 npm error     at emitErrorEvent (node:_http_client:108:11)
@@ -1555,7 +1555,7 @@ The prompt log is structured in two major parts:
 - **English Instruction:**
 > OK ahora tenemos que hacer algo importante.
 > 
-> Hicimos muchas modificaciones para publicar la app. Entiendo que tiene mucho que ver con enterprise-gcp. pero en tu documentacion obviaste mchisimos pasos, como la config de Firestore. Eso no estaba documentado. ni los permisos. Ni muchas cosas.
+> Hicimos muchas modificaciones para publicar la app. Entiendo que tiene mucho que ver con las restricciones del entorno. pero en tu documentacion obviaste mchisimos pasos, como la config de Firestore. Eso no estaba documentado. ni los permisos. Ni muchas cosas.
 > 
 > Necesito que revises toda la historia de todo lo que hicimos. Modifiques la app si es necesario. y que reescribas la documentacion par auqe un cliente siga tus instrucciones y despliegue sin un solo problema.
 
@@ -2431,7 +2431,7 @@ En esta sección se documentan íntegramente los **171 prompts originales en esp
 - **Marca de tiempo:** `2026-09-18T00:55:42Z`
 - **Categoría técnica:** `Identity and Access`
 - **Prompt Original en Español:**
-> pregunta. Tengo mi proyecto en un servidor de enterprise-gcp fuera de mi ambiente interno de Google. Que debo hacer en mi proyecto para que puedas crear la aplicacion? Crear una identidad?
+> pregunta. Tengo mi proyecto en un ambiente demo fuera de mi organización corporativa. Que debo hacer en mi proyecto para que puedas crear la aplicacion? Crear una identidad?
 
 ### Prompt #90 — [Network and Authentication]
 - **Marca de tiempo:** `2026-09-18T00:56:58Z`
@@ -2673,7 +2673,7 @@ En esta sección se documentan íntegramente los **171 prompts originales en esp
 > 80.51 npm error code ECONNREFUSED                                                                                    
 > 80.51 npm error syscall connect                                                                                      
 > 80.51 npm error errno ECONNREFUSED                                                                                   
-> 80.51 npm error FetchError: request to http://airlock-proxy.uplink.goog:999/npm/artifact-foundry-prod/ah-3p-staging-npm/setimmediate/-/setimmediate-1.0.5.tgz failed, reason: connect ECONNREFUSED 127.0.0.1:999
+> 80.51 npm error FetchError: request to http://internal-proxy.local:999/npm/artifact-foundry-prod/ah-3p-staging-npm/setimmediate/-/setimmediate-1.0.5.tgz failed, reason: connect ECONNREFUSED 127.0.0.1:999
 > 80.51 npm error     at ClientRequest.<anonymous> (/usr/local/lib/node_modules/npm/node_modules/minipass-fetch/lib/index.js:130:14)
 > 80.51 npm error     at ClientRequest.emit (node:events:519:28)
 > 80.51 npm error     at emitErrorEvent (node:_http_client:108:11)
@@ -3394,7 +3394,7 @@ En esta sección se documentan íntegramente los **171 prompts originales en esp
 - **Marca de tiempo:** `2026-09-18T03:47:44Z`
 - **Categoría técnica:** `Project Scope Management`
 - **Prompt Original en Español:**
-> no. no modifiquemos la app. ya hicimos demasiado por el cliente. es momento de hacer push back. n onos estan pagando por esto y no quisiera tampoco que usaran de mi enterprise-gcp para hacer sus analisis. ellos deben desplegar de su lado
+> no. no modifiquemos la app. ya hicimos demasiado por el cliente. es momento de hacer push back. n onos estan pagando por esto y no quisiera tampoco que usaran de mi proyecto demo para hacer sus analisis. ellos deben desplegar de su lado
 
 ### Prompt #133 — [Engineering]
 - **Marca de tiempo:** `2026-09-18T03:50:08Z`
@@ -3402,7 +3402,7 @@ En esta sección se documentan íntegramente los **171 prompts originales en esp
 - **Prompt Original en Español:**
 > OK ahora tenemos que hacer algo importante.
 > 
-> Hicimos muchas modificaciones para publicar la app. Entiendo que tiene mucho que ver con enterprise-gcp. pero en tu documentacion obviaste mchisimos pasos, como la config de Firestore. Eso no estaba documentado. ni los permisos. Ni muchas cosas.
+> Hicimos muchas modificaciones para publicar la app. Entiendo que tiene mucho que ver con las restricciones del entorno. pero en tu documentacion obviaste mchisimos pasos, como la config de Firestore. Eso no estaba documentado. ni los permisos. Ni muchas cosas.
 > 
 > Necesito que revises toda la historia de todo lo que hicimos. Modifiques la app si es necesario. y que reescribas la documentacion par auqe un cliente siga tus instrucciones y despliegue sin un solo problema.
 

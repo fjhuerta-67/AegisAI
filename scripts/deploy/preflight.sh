@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# AegisAI - read-only readiness report for Cloud Run (enterprise-aware).
+# AegisAI - read-only readiness report for Cloud Run (Enterprise GCP aware).
 # Changes NOTHING. Safe to run any time.
 #   scripts/deploy/preflight.sh            # uses scripts/deploy/config.env
 # =============================================================================

@@ -170,7 +170,7 @@ function AppContent() {
     const localBackups = loadAuditsFromLocalBackup();
     const sampleIds = new Set(SAMPLE_AUDITS.map((s) => s.id));
 
-    // Hydrate from backend `/api/audits` (Admin SDK -> `aegis-ai-db`) so users behind Enterprise IAP
+    // Hydrate from backend `/api/audits` (Admin SDK -> `aegis-ai-db`) so users behind Cloud IAP
     // or in Demo Mode always see all saved analyses from `aegis-ai-db`.
     (async () => {
       try {
@@ -349,6 +349,7 @@ function AppContent() {
             <Dashboard 
               audits={localizedAudits} 
               onNewAudit={handleNewAudit} 
+              onPrioritization={() => setCurrentView('initial_prioritization')}
               onViewAudit={handleViewAudit}
               onDeleteAudit={handleDeleteAudit}
               onSeedAudits={handleSeedAudits}
@@ -371,7 +372,15 @@ function AppContent() {
 
           {currentView === 'initial_prioritization' && (
             <div className="flex-1 overflow-y-auto">
-              <InitialPrioritizationView />
+              <InitialPrioritizationView 
+                onAuditProject={(project) => {
+                  setRemediatedPrefill({
+                    systemName: project.name,
+                    description: `${project.description}\n\n[Iniciativa del Taller Delta]: Unidad ${project.businessUnit}. Complejidad Normativa: ${project.regulatoryComplexity}/100. Controles GCP prescriptivos: ${project.prescriptiveControls.map(c => c.control).join(', ')}.`,
+                  });
+                  setCurrentView('form');
+                }}
+              />
             </div>
           )}
 

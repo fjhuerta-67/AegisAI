@@ -1,6 +1,6 @@
-# AegisAI on Google Cloud (Enterprise GCP) — Deployment Runbook
+# AegisAI on Google Cloud — Enterprise Deployment Runbook
 
-How to run AegisAI on **Cloud Run** inside an Restricted Cloud Organizationanization (`<ldap>.altostrat.com`). Access is limited to Google accounts from specific email domains, and the deployment is **keyless**: no API keys or service-account keys.
+How to run AegisAI on **Cloud Run** inside an enterprise Google Cloud organization. Access is limited to Google accounts from specific email domains, and the deployment is **keyless**: no API keys or service-account keys.
 
 Everything is scripted and idempotent:
 
@@ -37,7 +37,7 @@ flowchart LR
 ## Step 0 — Firebase Auth checks (console, one time)
 1. **Firebase → Authentication → Sign-in method:** set **Google** to *Enabled* and set the support email.
 2. **Google Auth Platform → Audience:**
-   - User type: **External**. With *Internal*, only your Restricted Cloud Organization can sign in, and `@google.com` users get `Error 403: org_internal`.
+   - User type: **External**. With *Internal*, only your primary org can sign in, and external users get `Error 403: org_internal`.
    - Publishing status: **In production**. Don't upload a logo; that triggers verification.
 3. **Firebase → Authentication → Settings → Authorized domains:** this lists **hosting origins**, not user email domains. Remove `google.com` and `cloudshell.dev` if present. The deploy script adds the Cloud Run hostnames automatically.
 
@@ -45,7 +45,7 @@ flowchart LR
 ```bash
 cp scripts/deploy/config.env.example scripts/deploy/config.env   # gitignored
 ```
-Set `PROJECT_ID`, `ALLOWED_DOMAINS` (exact email domains, e.g. `fjhuerta.altostrat.com,google.com`), `FIRESTORE_DATABASE_ID` and `ACCESS_MODE` (`iap` recommended). `firestore.rules` must list the same domains in `isAllowedUser()`; the scripts check this.
+Set `PROJECT_ID`, `ALLOWED_DOMAINS` (exact email domains, e.g. `yourcompany.com,google.com`), `FIRESTORE_DATABASE_ID` and `ACCESS_MODE` (`iap` recommended). `firestore.rules` must list the same domains in `isAllowedUser()`; the scripts check this.
 
 ## Step 2 — Preflight (read-only)
 ```bash
@@ -116,7 +116,7 @@ Users sign in twice: IAP first, then the app's **"Iniciar sesión con Google"** 
 | `FIRESTORE_DATABASE_ID` | config.env, runtime env | Database used by the server's Admin SDK |
 | `ADMIN_API_TOKEN` | Secret Manager | Protects `/api/admin/*` |
 
-## Restricted Cloud Organization policies and how this deployment handles them
+## Enterprise org policies and how this deployment handles them
 | Policy | Effect | Handling |
 |---|---|---|
 | `iam.allowedPolicyMemberDomains` (domain restricted sharing) | Blocks `allUsers` and external `domain:` grants | IAP grants need it open for external domains. Public mode uses `--no-invoker-iam-check`, which doesn't need `allUsers`. |
@@ -124,10 +124,10 @@ Users sign in twice: IAP first, then the app's **"Iniciar sesión con Google"** 
 | `iam.disableServiceAccountKeyCreation` | No SA keys | Keyless: ADC everywhere |
 | `compute.requireShieldedVm`, `compute.vmExternalIpAccess` | Block simple VMs | Not used (Cloud Run) |
 
-## Troubleshooting (errors seen during the first Enterprise GCP attempt)
+## Troubleshooting (common enterprise policy errors)
 | Error | Cause | Fix |
 |---|---|---|
-| `Build failed because the default service account is missing required IAM permissions` | Default SAs have no roles in Enterprise GCP | `bootstrap.sh` creates `aegis-build-sa`; the deploy script builds with it |
+| `Build failed because the default service account is missing required IAM permissions` | Default SAs have no roles in restricted orgs | `bootstrap.sh` creates `aegis-build-sa`; the deploy script builds with it |
 | `One or more users named in the policy do not belong to a permitted customer` | Domain restricted sharing | Use IAP with the policy open, or `ACCESS_MODE=public` |
 | `Policy and Constraint must be of the same type` | `disable-enforce` used on a list constraint | Not needed by these scripts |
 | `403 Forbidden ... /api/evaluate` | Cloud Run IAM invoker check with browser traffic | IAP (browser sign-in) or `--no-invoker-iam-check` |

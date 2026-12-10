@@ -404,7 +404,7 @@ await runTest('5.5 server.ts enforces OWASP AISVS Invariant 4 (HTTP 405 Method N
 // ----------------------------------------------------------------------------
 // SUITE 6: Live Firestore (`aegis-ai-db`) Round-Trip Verification
 // ----------------------------------------------------------------------------
-console.log('\n☁️  Suite 6: Live Enterprise Firestore (`aegis-ai-db`) Write / Read / Cleanup Round-Trip');
+console.log('\n☁️  Suite 6: Live Cloud Firestore (`aegis-ai-db`) Write / Read / Cleanup Round-Trip');
 
 await runTest('6.1 Writes, reads back, verifies schema, and cleans up a synthetic audit document in computeengine-506321 / aegis-ai-db', async () => {
   let token = '';
@@ -414,7 +414,7 @@ await runTest('6.1 Writes, reads back, verifies schema, and cleans up a syntheti
       timeout: 5000,
     }).trim();
   } catch {
-    console.log('     ⚠️ Skipping live Enterprise GCP REST round-trip (gcloud token not available in this environment)');
+    console.log('     ⚠️ Skipping live Firestore REST round-trip (gcloud token not available in this environment)');
     return;
   }
   if (!token) return;

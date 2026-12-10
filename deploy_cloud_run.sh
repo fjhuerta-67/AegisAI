@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# AegisAI - build and deploy to Google Cloud Run (enterprise-ready).
+# AegisAI - build and deploy to Google Cloud Run (Enterprise GCP ready).
 #
 # One-time prerequisite per project:  scripts/deploy/bootstrap.sh
 # Read-only check at any time:        scripts/deploy/preflight.sh
