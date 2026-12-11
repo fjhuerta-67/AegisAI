@@ -259,7 +259,7 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
     }
   };
 
-  // Single sample loader (User Requirement 1)
+  // Single sample loader (8 Standard Projects)
   const loadSingleSample = () => {
     setActiveDatasetName('Portafolio Empresarial IA (8 Iniciativas)');
     setActiveProjectsList(SAMPLE_PRIORITIZATION_PROJECTS);
@@ -267,6 +267,7 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
     setAnalysisSuccess(null);
     setAnalysisError(null);
   };
+
 
   // Run AI analysis with Gemini 4.0 Hydrogen (User Requirements 2, 3, 5, 7)
   const runGeminiAnalysis = async () => {
@@ -289,12 +290,12 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
 
     const t3 = setTimeout(() => {
       setAnalysisStep(3);
-      setAnalysisStepMessage('Sintetizando puntos críticos de control y generalidades de riesgo normativo...');
+      setAnalysisStepMessage('Interpretando justificaciones y deduciendo puntos críticos normativos...');
     }, 1800);
 
     const t4 = setTimeout(() => {
       setAnalysisStep(4);
-      setAnalysisStepMessage('Determinando actividades de remediación y productos Google Cloud mitigadores...');
+      setAnalysisStepMessage('Calibrando score normativo y remediaciones Google Cloud...');
     }, 2800);
 
     try {
@@ -331,9 +332,32 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
       }
 
       if (data.analyzedProjects && Array.isArray(data.analyzedProjects)) {
-        setActiveProjectsList(data.analyzedProjects);
+        // Deep merge with activeProjectsList to guarantee 100% preservation of user scores and metadata
+        const mergedProjects = data.analyzedProjects.map((ap: any) => {
+          const original = activeProjectsList.find((p) => p.id === ap.id);
+          return {
+            ...(original || {}),
+            ...ap,
+            // Strictly preserve user metrics
+            businessImpact: original?.businessImpact !== undefined && original?.businessImpact !== null ? original.businessImpact : (ap.businessImpact ?? 50),
+            technicalFeasibility: original?.technicalFeasibility !== undefined && original?.technicalFeasibility !== null ? original.technicalFeasibility : (ap.technicalFeasibility ?? 50),
+            userImpact: original?.userImpact ?? ap.userImpact,
+            userEffort: original?.userEffort ?? ap.userEffort,
+            name: original?.name || ap.name,
+            description: original?.description || ap.description,
+            businessUnit: original?.businessUnit || ap.businessUnit,
+            direction: original?.direction || ap.direction,
+            area: original?.area || ap.area,
+            owner: original?.owner || ap.owner,
+            justification: original?.justification || ap.justification,
+            quadrant: original?.quadrant || ap.quadrant,
+            userScoreFormula: original?.userScoreFormula ?? ap.userScoreFormula,
+          };
+        });
+
+        setActiveProjectsList(mergedProjects);
         setAnalysisSuccess(
-          `Revisión normativa completada exitosamente con Gemini 4.0 Hydrogen bajo ${frameworkSummaryText}. Se recalibraron ${data.analyzedProjects.length} iniciativas con puntos críticos consolidados, actividades requeridas y productos Google Cloud mitigadores.`
+          `Revisión normativa completada exitosamente con Gemini 4.0 Hydrogen bajo ${frameworkSummaryText}. Se calibraron ${mergedProjects.length} iniciativas preservando el impacto y esfuerzo del usuario y deduciendo el riesgo normativo.`
         );
       } else {
         throw new Error('Respuesta inválida del servidor');
@@ -559,6 +583,14 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
               name: String(item.name || `Proyecto ${idx + 1}`).trim(),
               description: String(item.description || '').trim(),
               businessUnit: String(item.businessUnit || 'General').trim(),
+              direction: item.direction ? String(item.direction).trim() : undefined,
+              area: item.area ? String(item.area).trim() : undefined,
+              owner: item.owner ? String(item.owner).trim() : undefined,
+              justification: item.justification ? String(item.justification).trim() : undefined,
+              quadrant: item.quadrant ? String(item.quadrant).trim() : undefined,
+              userImpact: typeof item.userImpact === 'number' ? item.userImpact : undefined,
+              userEffort: typeof item.userEffort === 'number' ? item.userEffort : undefined,
+              userScoreFormula: typeof item.userScoreFormula === 'number' ? item.userScoreFormula : undefined,
               dataTypes: Array.isArray(item.dataTypes) ? item.dataTypes : ['Datos Internos'],
               deploymentTarget: item.deploymentTarget || 'Cloud Run',
               businessImpact: Number(item.businessImpact) || 50,
@@ -644,6 +676,14 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
           name: String(item.name || `Proyecto ${idx + 1}`).trim(),
           description: String(item.description || '').trim(),
           businessUnit: String(item.businessUnit || 'General').trim(),
+          direction: item.direction ? String(item.direction).trim() : undefined,
+          area: item.area ? String(item.area).trim() : undefined,
+          owner: item.owner ? String(item.owner).trim() : undefined,
+          justification: item.justification ? String(item.justification).trim() : undefined,
+          quadrant: item.quadrant ? String(item.quadrant).trim() : undefined,
+          userImpact: typeof item.userImpact === 'number' ? item.userImpact : undefined,
+          userEffort: typeof item.userEffort === 'number' ? item.userEffort : undefined,
+          userScoreFormula: typeof item.userScoreFormula === 'number' ? item.userScoreFormula : undefined,
           dataTypes: Array.isArray(item.dataTypes) ? item.dataTypes : ['Datos Internos'],
           deploymentTarget: item.deploymentTarget || 'Cloud Run',
           businessImpact: Number(item.businessImpact) || 50,
@@ -851,8 +891,9 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
               title="Cargar el conjunto representativo de 8 iniciativas de IA"
             >
               <Layers className="w-3.5 h-3.5 text-[#1A73E8]" />
-              <span>Ejemplo de Portafolio IA (8 Casos)</span>
+              <span>Ejemplo (8 Casos)</span>
             </Button>
+
 
             {/* Run Gemini 4.0 Hydrogen Analysis Button (User Requirement 2, 5, 7) */}
             <Button
@@ -1569,10 +1610,20 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
                     {/* Project Name, Unit & Mitigating Cloud Products */}
                     <td className="py-3.5 px-4 max-w-sm">
                       <div className="font-bold text-slate-900 text-sm line-clamp-1">{proj.name}</div>
-                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500">
+                      <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500 flex-wrap">
                         <span className="font-mono text-[#1A73E8] font-semibold">{proj.id}</span>
                         <span>•</span>
-                        <span>{proj.businessUnit}</span>
+                        <span>{proj.direction ? `${proj.direction} (${proj.area || proj.businessUnit})` : proj.businessUnit}</span>
+                        {proj.quadrant && (
+                          <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            {proj.quadrant}
+                          </span>
+                        )}
+                        {proj.userImpact !== undefined && proj.userEffort !== undefined && (
+                          <span className="text-[10px] text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded font-mono">
+                            I:{proj.userImpact} E:{proj.userEffort}
+                          </span>
+                        )}
                       </div>
                       {proj.googleCloudProducts && proj.googleCloudProducts.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1.5">
@@ -1748,6 +1799,74 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
                   </span>
                 </div>
               </div>
+
+              {/* Contexto del Taller / Justificación del Negocio */}
+              {(inspectedProject.justification || inspectedProject.userImpact !== undefined || inspectedProject.direction || inspectedProject.quadrant) && (
+                <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-950 flex items-center gap-2">
+                      <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
+                      Evaluación Original del Taller de Negocio
+                    </h4>
+                    {inspectedProject.quadrant && (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                        Cuadrante: {inspectedProject.quadrant}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    {inspectedProject.direction && (
+                      <div className="p-2.5 bg-white rounded-xl border border-indigo-100">
+                        <span className="text-[10px] text-slate-400 block font-semibold uppercase">Dirección</span>
+                        <span className="font-semibold text-slate-800 truncate block">{inspectedProject.direction}</span>
+                      </div>
+                    )}
+                    {inspectedProject.area && (
+                      <div className="p-2.5 bg-white rounded-xl border border-indigo-100">
+                        <span className="text-[10px] text-slate-400 block font-semibold uppercase">Área</span>
+                        <span className="font-semibold text-slate-800 truncate block">{inspectedProject.area}</span>
+                      </div>
+                    )}
+                    {inspectedProject.userImpact !== undefined && (
+                      <div className="p-2.5 bg-white rounded-xl border border-indigo-100">
+                        <span className="text-[10px] text-slate-400 block font-semibold uppercase">Impacto Usuario</span>
+                        <span className="font-extrabold text-orange-600 text-sm">{inspectedProject.userImpact}/10</span>
+                        <span className="text-[10px] text-slate-400 ml-1">({inspectedProject.businessImpact}%)</span>
+                      </div>
+                    )}
+                    {inspectedProject.userEffort !== undefined && (
+                      <div className="p-2.5 bg-white rounded-xl border border-indigo-100">
+                        <span className="text-[10px] text-slate-400 block font-semibold uppercase">Esfuerzo Usuario</span>
+                        <span className="font-extrabold text-emerald-600 text-sm">{inspectedProject.userEffort}/10</span>
+                        <span className="text-[10px] text-slate-400 ml-1">(Fact: {inspectedProject.technicalFeasibility}%)</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {inspectedProject.owner && (
+                    <div className="text-[11px] text-slate-600 flex items-center gap-1.5 flex-wrap">
+                      <span className="font-semibold text-slate-700">Líder / Responsable:</span>
+                      <span className="font-mono text-slate-800">{inspectedProject.owner}</span>
+                      {inspectedProject.userScoreFormula !== undefined && (
+                        <>
+                          <span className="text-slate-300">•</span>
+                          <span className="text-slate-500">Puntaje Taller: <strong className="text-slate-700">{inspectedProject.userScoreFormula}</strong></span>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {inspectedProject.justification && (
+                    <div className="pt-2 border-t border-indigo-100/80 text-xs">
+                      <span className="font-semibold text-indigo-950 block mb-1">Justificación del Caso de Uso:</span>
+                      <p className="text-slate-700 bg-white p-3 rounded-xl border border-indigo-100 leading-relaxed italic text-[12px]">
+                        "{inspectedProject.justification}"
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* 3D Score Coordinates Breakdown */}
               <div className="grid grid-cols-3 gap-3 text-center">
@@ -2072,6 +2191,7 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
                       className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#1A73E8] file:text-white hover:file:bg-blue-700 cursor-pointer pt-2"
                     />
                   </div>
+
 
                   {excelAvailableSheets.length > 1 && (
                     <div className="p-3 bg-blue-50/70 border border-blue-200/90 rounded-xl space-y-2">

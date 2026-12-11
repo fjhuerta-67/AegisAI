@@ -21,6 +21,18 @@ export interface RawDeltaProjectInput {
   technicalFeasibility: number;
   regulatoryComplexity: number;
   regulatoryViability: number;
+  // Workshop metadata fields preserved intact
+  userImpact?: number;
+  userEffort?: number;
+  quadrant?: string;
+  userScoreFormula?: number;
+  direction?: string;
+  area?: string;
+  owner?: string;
+  justification?: string;
+  criticalPoints?: string[];
+  remediationActivities?: string[];
+  googleCloudProducts?: string[];
 }
 
 export interface CsvParseResult {
@@ -40,12 +52,19 @@ export interface ExcelParseResult extends CsvParseResult {
 
 // Header synonym map
 const HEADER_ALIASES = {
-  id: ['id', 'id_proyecto', 'id_project', 'código', 'codigo', 'clave', 'code', 'proj_id', 'idproyecto', 'identificador'],
-  name: ['nombre', 'name', 'nombre_proyecto', 'project_name', 'proyecto', 'project', 'iniciativa', 'initiative', 'título', 'titulo', 'title', 'sistema', 'system'],
-  businessUnit: ['unidad', 'unidad_negocio', 'unidad_de_negocio', 'business_unit', 'bu', 'área', 'area', 'departamento', 'department', 'dirección', 'direccion'],
+  id: ['id', 'id_proyecto', 'id_project', 'código', 'codigo', 'clave', 'code', 'proj_id', 'idproyecto', 'identificador', 'prioridad', 'num', 'no', 'numero'],
+  name: ['nombre', 'name', 'nombre_proyecto', 'project_name', 'proyecto', 'project', 'iniciativa', 'initiative', 'título', 'titulo', 'title', 'sistema', 'system', 'caso_de_uso'],
+  businessUnit: ['unidad', 'unidad_negocio', 'unidad_de_negocio', 'business_unit', 'bu', 'departamento', 'department'],
+  direction: ['direccion', 'dirección', 'direccion_ejecutiva', 'direccionejecutiva', 'division'],
+  area: ['area', 'área', 'subarea', 'subárea', 'departamento'],
+  owner: ['responsable', 'owner', 'lead', 'contacto', 'email', 'correo', 'autor', 'lider'],
   description: ['descripcion', 'descripción', 'description', 'detalle', 'details', 'alcance', 'scope', 'diagnostico', 'diagnostico_aegis', 'resumen', 'summary'],
-  businessImpact: ['impacto', 'impacto_negocio', 'impacto_negocio_x', 'business_impact', 'impact', 'valor', 'valor_negocio', 'negocio', 'x'],
-  technicalFeasibility: ['factibilidad', 'factibilidad_tecnica', 'factibilidad_tecnica_y', 'technical_feasibility', 'feasibility', 'viabilidad_tecnica', 'tecnica', 'y'],
+  justification: ['justificacion', 'justificación', 'justification', 'razon', 'razón', 'motivo', 'argumento'],
+  quadrant: ['cuadrante', 'quadrant', 'cuadrante_taller', 'categoria'],
+  userScoreFormula: ['puntaje', 'score', 'score_formula', 'formula', 'puntaje_cuadrante', 'puntajecuadrante15ie', 'calificacion'],
+  businessImpact: ['impacto', 'impacto_negocio', 'impacto_negocio_x', 'business_impact', 'impact', 'valor', 'valor_negocio', 'negocio', 'i', 'impactonegocio'],
+  effort: ['esfuerzo', 'effort', 'dificultad', 'complexity_effort', 'esfuerzo_estimado', 'e', 'costo'],
+  technicalFeasibility: ['factibilidad', 'factibilidad_tecnica', 'factibilidad_tecnica_y', 'technical_feasibility', 'feasibility', 'viabilidad_tecnica', 'tecnica', 'y', 'factibilidadtecnica'],
   regulatoryComplexity: ['complejidad', 'complejidad_normativa', 'regulatory_complexity', 'compliance_complexity', 'riesgo', 'esfuerzo_normativo', 'normativa'],
   regulatoryViability: ['viabilidad', 'viabilidad_normativa', 'viabilidad_normativa_z', 'regulatory_viability', 'viabilidad_legal', 'z'],
   dataTypes: ['datos', 'tipos_datos', 'tipo_datos', 'data_types', 'datatypes', 'datos_procesados', 'informacion', 'marcos_aplicables'],
@@ -159,24 +178,84 @@ function detectDelimiter(sampleLines: string[]): string {
 /**
  * Clean and parse a numeric field (0 to 100)
  */
-function parseScore(val: any, fallback: number = 50): number {
-  if (val === null || val === undefined) return fallback;
-  if (typeof val === 'number') return Math.min(100, Math.max(0, val));
-
-  let str = String(val).trim();
-  if (!str) return fallback;
-
-  // Remove quotes, %, pts, and spaces
-  str = str.replace(/[%"'\s$]/g, '');
-
-  // Handle European/Spanish comma decimals (e.g. "85,5" -> "85.5")
-  if (str.includes(',') && !str.includes('.')) {
-    str = str.replace(',', '.');
+/**
+ * Clean and parse a numeric field (0 to 100), returning both raw and 0-100 normalized values.
+ * Automatically handles 1-10 workshop scales (e.g. 7 -> 70, 4 -> 40).
+ */
+function parseScoreValue(val: any, fallback: number = 50): { raw: number; normalized: number } {
+  if (val === null || val === undefined) return { raw: fallback, normalized: fallback };
+  let num: number;
+  if (typeof val === 'number') {
+    num = val;
+  } else {
+    let str = String(val).trim().replace(/[%"'\s$]/g, '');
+    if (str.includes(',') && !str.includes('.')) {
+      str = str.replace(',', '.');
+    }
+    const parsed = parseFloat(str);
+    num = isNaN(parsed) ? fallback : parsed;
   }
 
-  const parsed = parseFloat(str);
-  if (isNaN(parsed)) return fallback;
-  return Math.min(100, Math.max(0, Math.round(parsed * 10) / 10));
+  const raw = Math.round(num * 10) / 10;
+  // If the number is on a 1-10 scale (as used in enterprise business workshops),
+  // normalize to 0-100: e.g. 7 -> 70, 6.5 -> 65, 10 -> 100.
+  let normalized = raw;
+  if (raw > 0 && raw <= 10) {
+    normalized = Math.min(100, Math.max(0, Math.round(raw * 10)));
+  } else {
+    normalized = Math.min(100, Math.max(0, Math.round(raw)));
+  }
+  return { raw, normalized };
+}
+
+function parseScore(val: any, fallback: number = 50): number {
+  return parseScoreValue(val, fallback).normalized;
+}
+
+/**
+ * Intelligent heuristic to infer initial regulatory complexity and data types
+ * based on domain, justification, department, and description.
+ */
+function inferInitialRegulatoryRisk(
+  name: string,
+  description: string,
+  justification: string,
+  businessUnit: string
+): { complexity: number; viability: number; dataTypes: string[] } {
+  const text = `${name} ${description} ${justification} ${businessUnit}`.toLowerCase();
+  const dataTypes: string[] = [];
+  let complexity = 35; // Default balanced
+
+  if (/visión|vision|camara|cámara|video|piso de venta|planograma|facial|biometr/i.test(text)) {
+    complexity = 75;
+    dataTypes.push('Cámaras / Video Piso de Venta', 'Imágenes en Tienda', 'Riesgo Privacidad');
+  } else if (/flujo de efectivo|impuesto|fiscal|tpv|tarjeta|bancari|tesorería|sat|cfdi|dispersi/i.test(text)) {
+    complexity = 70;
+    dataTypes.push('Datos Financieros Sensibles', 'Transacciones TPV', 'CFDI / SAT');
+  } else if (/nómina|recibo|salario|recursos humanos|rh|confronta|personal|colaborador/i.test(text)) {
+    complexity = 65;
+    dataTypes.push('PII de Colaboradores', 'Recibos de Nómina', 'Datos Laborales');
+  } else if (/jurídico|legal|juicio|oficio|demanda/i.test(text)) {
+    complexity = 60;
+    dataTypes.push('Expedientes Jurídicos', 'Oficios Legales', 'Confidencialidad');
+  } else if (/ecommerce|redencion|promocion|tienda en linea|cliente/i.test(text)) {
+    complexity = 50;
+    dataTypes.push('Transacciones de Ecommerce', 'Hábitos de Compra', 'Clientes');
+  } else if (/orden de compra|activo fijo|sla|proveedor|contrato|cotizacion|gasto|mendel/i.test(text)) {
+    complexity = 45;
+    dataTypes.push('Órdenes de Compra', 'Activo Fijo', 'Comprobaciones de Gastos');
+  } else if (/patente|vencimiento|genérico|farmaco/i.test(text)) {
+    complexity = 25;
+    dataTypes.push('Datos Públicos de Patentes', 'Catálogos Farmacéuticos');
+  } else if (/documentador|cápsula|capacitacion|layout|estimador|resumen|checklist|filtro/i.test(text)) {
+    complexity = 20;
+    dataTypes.push('Documentos Internos', 'Guías Operativas', 'Layouts');
+  } else {
+    dataTypes.push('Datos Operativos Internos');
+  }
+
+  const viability = Math.max(5, Math.min(95, 100 - complexity));
+  return { complexity, viability, dataTypes };
 }
 
 /**
@@ -269,34 +348,82 @@ export function parseDeltaCsv(rawContent: string): CsvParseResult {
 
     let id = '';
     let name = '';
-    let businessUnit = 'General';
+    let businessUnit = '';
+    let direction = '';
+    let area = '';
+    let owner = '';
     let description = '';
+    let justification = '';
+    let quadrant = '';
+    let userScoreFormula: number | undefined = undefined;
+    let userImpact: number | undefined = undefined;
+    let userEffort: number | undefined = undefined;
     let businessImpact = 50;
     let technicalFeasibility = 50;
-    let regulatoryComplexity = 35;
-    let regulatoryViability = 65;
-    let dataTypes: string[] = ['Datos Internos'];
-    let deploymentTarget = 'Cloud Run';
+    let regulatoryComplexity: number | undefined = undefined;
+    let regulatoryViability: number | undefined = undefined;
+    let dataTypes: string[] = [];
+    let deploymentTarget = 'Google Cloud Run';
 
     if (hasHeader) {
       if (colMap.id !== undefined && tokens[colMap.id]) {
-        id = tokens[colMap.id];
+        id = tokens[colMap.id].trim();
       }
       if (colMap.name !== undefined && tokens[colMap.name]) {
-        name = tokens[colMap.name];
+        name = tokens[colMap.name].trim();
+      }
+      if (colMap.direction !== undefined && tokens[colMap.direction]) {
+        direction = tokens[colMap.direction].trim();
+      }
+      if (colMap.area !== undefined && tokens[colMap.area]) {
+        area = tokens[colMap.area].trim();
       }
       if (colMap.businessUnit !== undefined && tokens[colMap.businessUnit]) {
-        businessUnit = tokens[colMap.businessUnit];
+        businessUnit = tokens[colMap.businessUnit].trim();
+      }
+      if (colMap.owner !== undefined && tokens[colMap.owner]) {
+        owner = tokens[colMap.owner].trim();
       }
       if (colMap.description !== undefined && tokens[colMap.description]) {
-        description = tokens[colMap.description];
+        description = tokens[colMap.description].trim();
       }
+      if (colMap.justification !== undefined && tokens[colMap.justification]) {
+        justification = tokens[colMap.justification].trim();
+      }
+      if (colMap.quadrant !== undefined && tokens[colMap.quadrant]) {
+        quadrant = tokens[colMap.quadrant].trim();
+      }
+      if (colMap.userScoreFormula !== undefined && tokens[colMap.userScoreFormula]) {
+        const formulaParsed = parseFloat(tokens[colMap.userScoreFormula].replace(',', '.'));
+        if (!isNaN(formulaParsed)) userScoreFormula = formulaParsed;
+      }
+
+      // Parse user impact (preserve raw and calculate 0-100 normalized)
       if (colMap.businessImpact !== undefined && tokens[colMap.businessImpact]) {
-        businessImpact = parseScore(tokens[colMap.businessImpact], 50);
+        const impactParsed = parseScoreValue(tokens[colMap.businessImpact], 50);
+        userImpact = impactParsed.raw;
+        businessImpact = impactParsed.normalized;
       }
+
+      // Parse user effort and map to technical feasibility
+      if (colMap.effort !== undefined && tokens[colMap.effort]) {
+        const effortParsed = parseScoreValue(tokens[colMap.effort], 5);
+        userEffort = effortParsed.raw;
+        if (effortParsed.raw <= 10) {
+          // Standard workshop 1-10 scale: lower effort means higher technical feasibility
+          technicalFeasibility = Math.max(10, Math.min(95, Math.round((11 - effortParsed.raw) * 10)));
+        } else {
+          technicalFeasibility = Math.max(10, Math.min(95, Math.round(100 - effortParsed.normalized)));
+        }
+      }
+
+      // If explicit technical feasibility was provided, override technicalFeasibility
       if (colMap.technicalFeasibility !== undefined && tokens[colMap.technicalFeasibility]) {
-        technicalFeasibility = parseScore(tokens[colMap.technicalFeasibility], 50);
+        const featParsed = parseScoreValue(tokens[colMap.technicalFeasibility], 50);
+        technicalFeasibility = featParsed.normalized;
       }
+
+      // Regulatory columns if explicitly present
       if (colMap.regulatoryComplexity !== undefined && tokens[colMap.regulatoryComplexity]) {
         regulatoryComplexity = parseScore(tokens[colMap.regulatoryComplexity], 35);
         regulatoryViability = 100 - regulatoryComplexity;
@@ -304,24 +431,49 @@ export function parseDeltaCsv(rawContent: string): CsvParseResult {
         regulatoryViability = parseScore(tokens[colMap.regulatoryViability], 65);
         regulatoryComplexity = 100 - regulatoryViability;
       }
+
       if (colMap.dataTypes !== undefined && tokens[colMap.dataTypes]) {
         dataTypes = parseDataTypes(tokens[colMap.dataTypes]);
       }
       if (colMap.deploymentTarget !== undefined && tokens[colMap.deploymentTarget]) {
-        deploymentTarget = tokens[colMap.deploymentTarget];
+        deploymentTarget = tokens[colMap.deploymentTarget].trim();
       }
     } else {
       // Positional fallback
-      id = tokens[0] || `PRJ-${lineIdx + 1}`;
-      name = tokens[1] || `Iniciativa ${lineIdx + 1}`;
-      businessUnit = tokens[2] || 'Operaciones';
-      description = tokens[3] || '';
-      businessImpact = parseScore(tokens[4], 50);
-      technicalFeasibility = parseScore(tokens[5], 50);
-      regulatoryComplexity = parseScore(tokens[6], 35);
-      regulatoryViability = 100 - regulatoryComplexity;
+      id = tokens[0]?.trim() || `PRJ-${lineIdx + 1}`;
+      name = tokens[1]?.trim() || `Iniciativa ${lineIdx + 1}`;
+      businessUnit = tokens[2]?.trim() || 'Operaciones';
+      description = tokens[3]?.trim() || '';
+      const impactParsed = parseScoreValue(tokens[4], 50);
+      userImpact = impactParsed.raw;
+      businessImpact = impactParsed.normalized;
+
+      const effortOrFeat = parseScoreValue(tokens[5], 50);
+      if (effortOrFeat.raw <= 10) {
+        userEffort = effortOrFeat.raw;
+        technicalFeasibility = Math.max(10, Math.min(95, Math.round((11 - effortOrFeat.raw) * 10)));
+      } else {
+        technicalFeasibility = effortOrFeat.normalized;
+      }
+      if (tokens[6]) {
+        regulatoryComplexity = parseScore(tokens[6], 35);
+        regulatoryViability = 100 - regulatoryComplexity;
+      }
       if (tokens[7]) {
         dataTypes = parseDataTypes(tokens[7]);
+      }
+    }
+
+    // Resolve businessUnit from direction and area if not explicitly set
+    if (!businessUnit) {
+      if (direction && area) {
+        businessUnit = `${direction} (${area})`;
+      } else if (direction) {
+        businessUnit = direction;
+      } else if (area) {
+        businessUnit = area;
+      } else {
+        businessUnit = 'General';
       }
     }
 
@@ -329,11 +481,34 @@ export function parseDeltaCsv(rawContent: string): CsvParseResult {
     if (!id) id = `PRJ-${lineIdx + 1}`;
     if (!name) name = `Proyecto ${lineIdx + 1}`;
 
+    // If regulatory scores were not provided in the user's file,
+    // infer initial domain-specific scores rather than flat 50%
+    if (regulatoryComplexity === undefined || regulatoryViability === undefined) {
+      const inferred = inferInitialRegulatoryRisk(name, description, justification, businessUnit);
+      regulatoryComplexity = inferred.complexity;
+      regulatoryViability = inferred.viability;
+      if (dataTypes.length === 0) {
+        dataTypes = inferred.dataTypes;
+      }
+    }
+
+    if (dataTypes.length === 0) {
+      dataTypes = ['Datos Operativos'];
+    }
+
     projects.push({
       id,
       name,
       description,
       businessUnit,
+      direction,
+      area,
+      owner,
+      justification,
+      quadrant,
+      userScoreFormula,
+      userImpact,
+      userEffort,
       dataTypes,
       deploymentTarget,
       businessImpact,

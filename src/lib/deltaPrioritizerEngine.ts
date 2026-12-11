@@ -241,9 +241,7 @@ export const SAMPLE_PRIORITIZATION_PROJECTS: Omit<DeltaProject, 'deltaOriginalRa
 ];
 
 export const SAMPLE_DELTA_RETAIL_PROJECTS = SAMPLE_PRIORITIZATION_PROJECTS;
-
 export const SAMPLE_DELTA_BANKING_PROJECTS = SAMPLE_PRIORITIZATION_PROJECTS;
-
 export const SAMPLE_DELTA_LOGISTICS_PROJECTS = SAMPLE_PRIORITIZATION_PROJECTS;
 
 // ==========================================
@@ -425,6 +423,14 @@ export function calculateAegisPrioritization(
       name: p.name,
       description: p.description,
       businessUnit: p.businessUnit,
+      direction: (p as any).direction,
+      area: (p as any).area,
+      owner: (p as any).owner,
+      justification: (p as any).justification,
+      quadrant: (p as any).quadrant,
+      userScoreFormula: (p as any).userScoreFormula,
+      userImpact: (p as any).userImpact,
+      userEffort: (p as any).userEffort,
       dataTypes: p.dataTypes,
       deploymentTarget: p.deploymentTarget,
       businessImpact: p.businessImpact,

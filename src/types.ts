@@ -337,6 +337,16 @@ export interface DeltaProject {
   dataTypes: string[];
   deploymentTarget?: string;
   
+  // Workshop / Client Original Fields (Preserved intact)
+  userImpact?: number;           // Puntaje original de Impacto otorgado por el usuario (e.g. 7 en escala 1-10)
+  userEffort?: number;           // Puntaje original de Esfuerzo otorgado por el usuario (e.g. 4 en escala 1-10)
+  quadrant?: string;             // Cuadrante original del taller (Quick Win, Transformacional, Oport. Táctica, Apuesta a Futuro)
+  userScoreFormula?: number;     // Puntaje de fórmula del cliente (ej. Cuadrante + (1.5×I - E))
+  direction?: string;            // Dirección ejecutiva o corporativa
+  area?: string;                 // Área funcional o departamento
+  owner?: string;                // Responsable o correo de contacto
+  justification?: string;        // Justificación detallada de impacto y esfuerzo del taller
+
   // 3D Raw Coordinates (0 to 100)
   businessImpact: number;        // X: Criterio 1 Cliente (Valor de Negocio)
   technicalFeasibility: number;  // Y: Criterio 2 Cliente (Factibilidad Técnica)

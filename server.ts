@@ -5747,6 +5747,38 @@ async function startServer() {
                   type: Type.STRING,
                   description: 'Business unit or department (e.g. Operaciones, Ventas, Finanzas, Legal, TI, Recursos Humanos).'
                 },
+                direction: {
+                  type: Type.STRING,
+                  description: 'Executive direction or division (e.g. Dirección Ejecutiva Ventas RX y OTC, Dirección de TI, Dirección CSC).'
+                },
+                area: {
+                  type: Type.STRING,
+                  description: 'Specific sub-area or department (e.g. Comercial, Tesorería, Administración de Sucursales, Fiscal).'
+                },
+                owner: {
+                  type: Type.STRING,
+                  description: 'Owner, responsible leader, or email (e.g. lider.proyecto@empresa.com).'
+                },
+                justification: {
+                  type: Type.STRING,
+                  description: 'Detailed explanation of why this initiative is important, the problem it solves, and its business rationale.'
+                },
+                quadrant: {
+                  type: Type.STRING,
+                  description: 'Workshop quadrant if provided (e.g. Quick Win, Transformacional, Oport. Táctica, Apuesta a Futuro).'
+                },
+                userImpact: {
+                  type: Type.NUMBER,
+                  description: 'Raw user impact score as provided in the input (e.g. 7 on scale 1-10).'
+                },
+                userEffort: {
+                  type: Type.NUMBER,
+                  description: 'Raw user effort score as provided in the input (e.g. 4 on scale 1-10).'
+                },
+                userScoreFormula: {
+                  type: Type.NUMBER,
+                  description: 'Formula score if calculated in workshop (e.g. 6.5).'
+                },
                 dataTypes: {
                   type: Type.ARRAY,
                   items: { type: Type.STRING },
@@ -5754,23 +5786,23 @@ async function startServer() {
                 },
                 deploymentTarget: {
                   type: Type.STRING,
-                  description: 'Inferred or recommended deployment target (e.g. "Vertex AI + Cloud Run", "Gemini 3.8 Flash", "BigQuery ML", "GKE Private Cluster").'
+                  description: 'Inferred or recommended deployment target (e.g. "Google Cloud Run + Vertex AI Search", "BigQuery + Vertex AI", "Gemini 4.0 Hydrogen").'
                 },
                 businessImpact: {
                   type: Type.NUMBER,
-                  description: 'Estimated or stated Business Impact score from 0 to 100 (100 = transformative revenue or efficiency lift).'
+                  description: 'Estimated or stated Business Impact score normalized from 0 to 100 (100 = transformative revenue or efficiency lift).'
                 },
                 technicalFeasibility: {
                   type: Type.NUMBER,
-                  description: 'Estimated or stated Technical Feasibility score from 0 to 100 (100 = off-the-shelf, ready data, immediate deployment).'
+                  description: 'Estimated or stated Technical Feasibility score normalized from 0 to 100 (100 = off-the-shelf, ready data, immediate deployment; inverse of effort).'
                 },
                 regulatoryComplexity: {
                   type: Type.NUMBER,
-                  description: 'Estimated Regulatory Complexity / Governance effort score from 0 to 100 (100 = extreme risk, banking regulation, sensitive PII).'
+                  description: 'Estimated Regulatory Complexity / Governance effort score from 0 to 100 calculated from regulatory frameworks and data risk (100 = extreme risk, banking regulation, sensitive PII, store video/biometrics).'
                 },
                 regulatoryViability: {
                   type: Type.NUMBER,
-                  description: 'Regulatory Viability score from 0 to 100 (typically 100 - regulatoryComplexity, minimum 5, maximum 95).'
+                  description: 'Regulatory Viability score from 0 to 100 (strictly 100 - regulatoryComplexity, clamped between 5 and 95).'
                 }
               },
               required: [
@@ -5796,14 +5828,20 @@ Analytical Perspective Hint: "${perspective}".
 
 Rules:
 1. Extract every distinct AI project, use case, or automation idea. If there is only one project described, output a 1-element array. If multiple are listed, parse all of them. If the text is a raw CSV/TSV or semi-structured list, faithfully extract every row.
-2. If numeric values for impact, feasibility, or complexity are provided in the text (e.g. 'impacto 80', 'viabilidad 90', 'riesgo medio', 'alto', 'bajo'), map them to a 0-100 scale (Bajo=20-30, Medio=45-55, Alto=70-80, Crítico=85-95).
-3. If numeric scores are NOT provided in the user's text, intelligently infer and calibrate realistic, differentiated scores based on:
-   - businessImpact (0-100): How much direct revenue, speed, or cost savings it drives.
-   - technicalFeasibility (0-100): High (80-95) for simple RAG or text classification; Medium (50-70) for multi-agent workflows; Lower (30-50) for fine-tuning or custom multimodal vision with legacy systems.
-   - regulatoryComplexity (0-100): Low (10-25) for internal FAQ/public search; Medium (35-55) for customer bots or operational drafting; High (65-90) for financial decisions, credit scoring, HR hiring, health/biometrics, or sensitive personal data.
-   - regulatoryViability (0-100): Must equal (100 - regulatoryComplexity), clamped between 5 and 95.
-4. Ensure valid IDs (e.g. PRJ-01, PRJ-02, etc.).
-5. If the user provided a title or datasetName, use or refine it. Otherwise propose an executive title in "datasetName".
+2. PRESERVE USER SCORES:
+   - If the user provides an Impact score on a 1-10 scale (e.g. 7), store userImpact = 7 and set businessImpact = 70 (normalized to 0-100).
+   - If the user provides an Effort score on a 1-10 scale (e.g. 4), store userEffort = 4 and set technicalFeasibility = 70 using the inverse formula: Math.round((11 - effort) * 10).
+   - If numeric scores are already on a 0-100 scale, preserve them directly.
+3. UNDERSTAND THE JUSTIFICATION & CALCULATE NORMATIVITY:
+   - Read the initiative name, description, justification, direction, and area. Understand what the system actually does and what data it touches.
+   - You must calculate the score of the impact of normativity on it. Calculate regulatoryComplexity (0-100) and regulatoryViability (100 - regulatoryComplexity, clamped 5 to 95):
+     * Internal documentation, layouts, summaries, guidelines: low complexity (15-25), viability (75-85).
+     * Commercial promotions, SLAs, supplier dashboards: moderate complexity (30-45), viability (55-70).
+     * Ecommerce transactions, order fulfillment, financial/ERP integrations: higher complexity (50-65), viability (35-50).
+     * HR employee PII, payroll PDFs, legal summons, tax/CFDI calculations, store cameras/CCTV vision: high complexity (65-80), viability (20-35).
+   - DO NOT set a flat 50% across projects: differentiate strictly according to real data risk, privacy sensitivity, and regulatory constraints.
+4. Extract metadata fields if present: direction, area, owner, quadrant, justification, userScoreFormula.
+5. Ensure valid IDs (e.g. PRJ-01, PRJ-02, etc.).
 6. Return strictly valid JSON matching the schema.`;
 
       const prompt = `Parse and convert the following raw input into a structured Delta Prioritization project portfolio:\n\n${sanitizedText}`;
@@ -5820,10 +5858,21 @@ Rules:
         return res.status(422).json({ error: 'El modelo no pudo identificar proyectos válidos en el texto proporcionado.' });
       }
 
-      // Ensure data sanity
+      // Ensure data sanity and score preservation
       const sanitizedProjects = parsed.projects.map((p: any, idx: number) => {
-        const impact = Math.min(100, Math.max(0, Number(p.businessImpact) || 50));
-        const feasibility = Math.min(100, Math.max(0, Number(p.technicalFeasibility) || 50));
+        const userImpact = p.userImpact !== undefined && p.userImpact !== null ? Number(p.userImpact) : undefined;
+        const userEffort = p.userEffort !== undefined && p.userEffort !== null ? Number(p.userEffort) : undefined;
+
+        let impact = Math.min(100, Math.max(0, Number(p.businessImpact) || 50));
+        if (userImpact !== undefined && userImpact > 0 && userImpact <= 10 && (impact <= 10 || impact === 50)) {
+          impact = Math.round(userImpact * 10);
+        }
+
+        let feasibility = Math.min(100, Math.max(0, Number(p.technicalFeasibility) || 50));
+        if (userEffort !== undefined && userEffort > 0 && userEffort <= 10 && (feasibility <= 10 || feasibility === 50)) {
+          feasibility = Math.max(10, Math.min(95, Math.round((11 - userEffort) * 10)));
+        }
+
         const complexity = Math.min(100, Math.max(0, Number(p.regulatoryComplexity) || 35));
         const viability = Math.min(100, Math.max(0, Number(p.regulatoryViability) || (100 - complexity)));
 
@@ -5831,9 +5880,17 @@ Rules:
           id: String(p.id || `PRJ-${String(idx + 1).padStart(2, '0')}`).trim(),
           name: String(p.name || `Iniciativa ${idx + 1}`).trim(),
           description: String(p.description || '').trim(),
-          businessUnit: String(p.businessUnit || 'General').trim(),
+          businessUnit: String(p.businessUnit || p.direction || 'General').trim(),
+          direction: p.direction ? String(p.direction).trim() : undefined,
+          area: p.area ? String(p.area).trim() : undefined,
+          owner: p.owner ? String(p.owner).trim() : undefined,
+          justification: p.justification ? String(p.justification).trim() : undefined,
+          quadrant: p.quadrant ? String(p.quadrant).trim() : undefined,
+          userImpact,
+          userEffort,
+          userScoreFormula: p.userScoreFormula !== undefined && p.userScoreFormula !== null ? Number(p.userScoreFormula) : undefined,
           dataTypes: Array.isArray(p.dataTypes) && p.dataTypes.length > 0 ? p.dataTypes.map((d: any) => String(d).trim()) : ['Datos Internos'],
-          deploymentTarget: String(p.deploymentTarget || 'Cloud Run + Vertex AI').trim(),
+          deploymentTarget: String(p.deploymentTarget || 'Google Cloud Run + Vertex AI').trim(),
           businessImpact: impact,
           technicalFeasibility: feasibility,
           regulatoryComplexity: complexity,
@@ -5959,31 +6016,39 @@ ${frameworkNames.map((name, idx) => `${idx + 1}. ${name} (${frameworkIds[idx] ||
 Framework Context / Scope: "${frameworkScope || 'Marcos de referencia de seguridad, gobernanza y arquitectura de Inteligencia Artificial'}".
 
 USER RULES & DIRECTIVES:
-1. MULTI-FRAMEWORK CONSOLIDATION & CRITICAL POINTS:
-   - You are evaluating against the combined requirements of ALL selected frameworks (${combinedFrameworkTitle}).
-   - For each initiative, identify the overarching critical points, security hurdles, and governance gaps originating from ANY of the selected frameworks.
-   - DO NOT conduct a micro-detailed clause-by-clause review. Focus on high-level generalities and critical points ("Puntos Críticos de Control").
-2. For EACH initiative, you MUST output:
-   - "criticalPoints": 2 to 4 high-impact critical risks or governance requirements (e.g. "Protección de PII y Zero Data Retention", "Inyección Indirecta de Prompts y Envenenamiento de RAG", "Supervisión Humana (HITL) Obligatoria en Decisiones Autónomas", "Trazabilidad e Inmutabilidad de Inferencias", "Aislamiento Perimetral").
-   - "remediationActivities": 2 to 4 concrete, actionable activities to be performed to remediate deficiencies and clear security/governance reviews across the selected frameworks.
-   - "googleCloudProducts": Relevant Google Cloud enterprise security and AI products that specifically remediate the deficiencies (e.g. "Vertex AI Model Armor", "Sensitive Data Protection (Cloud DLP)", "VPC Service Controls", "Vertex AI Model Registry & Evaluation", "Cloud Armor WAF", "Cloud Audit Logs & Chronicle", "Cloud KMS con CMEK", "Secret Manager", "Cloud Workflows"). Only include products that genuinely apply.
-   - "regulatoryComplexity" (0-100) reflecting the combined regulatory strictness of the chosen frameworks.
-   - "regulatoryViability" (100 - regulatoryComplexity, clamped 5-95).
-   - "riskTier": 'BAJO' | 'MEDIO' | 'ALTO' | 'CRÍTICO'.
-   - "estimatedWeeksToCompliance": Realistic weeks needed to implement controls across all selected frameworks.
-   - "rationale": A concise, authoritative 2-sentence executive summary.
-3. Provide a top-level "executiveSummary" summarizing the overarching portfolio findings across the ${frameworkNames.length} selected framework(s).
-4. Return strictly valid JSON matching the schema.`;
+1. UNDERSTAND THE INITIATIVE, JUSTIFICATION & SCOPE:
+   - Carefully read each project's name, description, justification, direction, area, and dataTypes. Figure out the impact and risk areas from the justification and scope. Understand what the system actually does.
+   - PRESERVE USER SCORES: The user has given their own businessImpact and technicalFeasibility (and userImpact, userEffort). DO NOT modify or overwrite their scores.
+2. CALCULATE OUR OWN NORMATIVE IMPACT SCORE:
+   - Compute regulatoryComplexity (0 to 100, where higher means stricter governance/risk) and regulatoryViability (100 - regulatoryComplexity, clamped 5 to 95) under the combined selected frameworks.
+   - DO NOT set a flat 50% across projects: differentiate strictly according to real data risk, privacy sensitivity, operational autonomy, and compliance hurdles:
+     * Internal documentation, layouts, summaries, guidelines: low complexity (15-25), viability (75-85).
+     * Commercial promotions, SLAs, supplier dashboards: moderate complexity (30-45), viability (55-70).
+     * Ecommerce transactions, order fulfillment, financial/ERP integrations: higher complexity (50-65), viability (35-50).
+     * HR employee PII, payroll PDFs, legal summons, tax/CFDI calculations, store cameras/CCTV vision: high complexity (65-80), viability (20-35).
+3. MULTI-FRAMEWORK CONSOLIDATION & CRITICAL POINTS:
+   - For each initiative, identify 2-4 overarching critical risks or governance requirements ("Puntos Críticos de Control") across the selected frameworks.
+   - Identify 2-4 concrete, actionable remediation activities.
+   - Identify 2-4 relevant Google Cloud enterprise security and AI products that specifically remediate the deficiencies (e.g. "Vertex AI Model Armor", "Sensitive Data Protection (Cloud DLP)", "VPC Service Controls", "Vertex AI Model Registry & Evaluation", "Cloud Armor WAF", "Cloud Audit Logs & Chronicle", "Cloud KMS con CMEK", "Secret Manager").
+   - Assign riskTier ('BAJO' | 'MEDIO' | 'ALTO' | 'CRÍTICO') and estimatedWeeksToCompliance (2, 4, 8, 16).
+4. Provide a top-level "executiveSummary" summarizing the overarching portfolio findings across the ${frameworkNames.length} selected framework(s).
+5. Return strictly valid JSON matching the schema.`;
 
       const compactProjects = projects.map(p => ({
         id: p.id,
         name: p.name,
         description: p.description,
+        justification: p.justification || '',
         businessUnit: p.businessUnit,
+        direction: p.direction || '',
+        area: p.area || '',
         dataTypes: p.dataTypes,
         deploymentTarget: p.deploymentTarget,
         businessImpact: p.businessImpact,
-        technicalFeasibility: p.technicalFeasibility
+        technicalFeasibility: p.technicalFeasibility,
+        userImpact: p.userImpact,
+        userEffort: p.userEffort,
+        quadrant: p.quadrant
       }));
 
       const prompt = `Analiza el siguiente portafolio de ${compactProjects.length} iniciativas de IA bajo la revisión normativa combinada de ${frameworkNames.length} marco(s):
@@ -6005,6 +6070,30 @@ ${JSON.stringify(compactProjects, null, 2)}`;
 
       const parsed = JSON.parse(aiRes.text);
 
+      // Deep merge analyzed findings with original project data so NO user metrics or descriptions are lost!
+      const analyzedList = (parsed.analyzedProjects || []).map((ap: any) => {
+        const orig = projects.find((p: any) => p.id === ap.id) || {};
+        return {
+          ...orig,
+          ...ap,
+          businessImpact: orig.businessImpact !== undefined && orig.businessImpact !== null ? orig.businessImpact : 50,
+          technicalFeasibility: orig.technicalFeasibility !== undefined && orig.technicalFeasibility !== null ? orig.technicalFeasibility : 50,
+          userImpact: orig.userImpact,
+          userEffort: orig.userEffort,
+          name: orig.name || ap.name,
+          description: orig.description || ap.description,
+          businessUnit: orig.businessUnit || ap.businessUnit,
+          direction: orig.direction,
+          area: orig.area,
+          owner: orig.owner,
+          justification: orig.justification,
+          quadrant: orig.quadrant,
+          userScoreFormula: orig.userScoreFormula,
+          dataTypes: orig.dataTypes || ap.dataTypes || ['Datos Operativos'],
+          deploymentTarget: orig.deploymentTarget || ap.deploymentTarget || 'Google Cloud Run',
+        };
+      });
+
       return res.json({
         success: true,
         frameworkId: frameworkIds[0],
@@ -6012,7 +6101,7 @@ ${JSON.stringify(compactProjects, null, 2)}`;
         frameworkName: combinedFrameworkTitle,
         frameworkNames,
         executiveSummary: parsed.executiveSummary || 'Análisis normativo completado.',
-        analyzedProjects: parsed.analyzedProjects || [],
+        analyzedProjects: analyzedList,
         modelUsed: aiRes.modelUsed || targetModel,
         analyzedAt: new Date().toISOString()
       });
