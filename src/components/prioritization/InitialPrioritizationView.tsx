@@ -429,14 +429,15 @@ Impacto de negocio: 92 pts. Factibilidad técnica: 58 pts. Complejidad regulator
 Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
     setUploadText(sample);
     setUploadError(null);
-    setUploadSuccessMessage(null);
+    setUploadSuccessMessage('✨ Calibrando ejemplo con Gemini IA en automático...');
     setParsedPreview(null);
     setPreviewDatasetName('Taller Delta Banca & Retail');
+    handleConvertWithAi(sample, 'Taller Delta Banca & Retail');
   };
 
   // Convert free-text or messy file using LLM
-  const handleConvertWithAi = async () => {
-    const textToProcess = uploadText.trim();
+  const handleConvertWithAi = async (overrideText?: string, overrideDatasetName?: string) => {
+    const textToProcess = (overrideText !== undefined ? overrideText : uploadText).trim();
     if (!textToProcess || textToProcess.length < 10) {
       setUploadError('Por favor ingresa o sube texto con la descripción de al menos un proyecto o taller.');
       return;
@@ -447,13 +448,15 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
       setUploadError(null);
       setUploadSuccessMessage(null);
 
+      const dName = overrideDatasetName || previewDatasetName || uploadFileName.replace(/\.[^/.]+$/, '') || 'Iniciativas IA Delta';
+
       const response = await fetch('/api/prioritization/convert-text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: textToProcess,
           perspective: selectedPerspectiveId,
-          datasetName: previewDatasetName || uploadFileName.replace(/\.[^/.]+$/, '') || 'Iniciativas IA Delta'
+          datasetName: dName
         }),
       });
 
@@ -464,12 +467,14 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
       }
 
       setParsedPreview(data.projects);
-      setPreviewDatasetName(data.datasetName || 'Taller Delta IA');
+      setPreviewDatasetName(data.datasetName || dName);
       setAiSummary(data.summary || null);
-      setUploadSuccessMessage(`✨ Gemini estructuró y calibró ${data.projects.length} iniciativas con éxito.`);
+      setUploadSuccessMessage(`✨ Gemini estructuró y calibró automáticamente ${data.projects.length} iniciativas con rigor normativo.`);
     } catch (err: any) {
       console.error('Error converting with AI:', err);
-      setUploadError(err.message || 'Error al comunicarse con el servicio de IA.');
+      if (!parsedPreview) {
+        setUploadError(err.message || 'Error al comunicarse con el servicio de IA.');
+      }
     } finally {
       setIsConvertingAi(false);
     }
@@ -483,15 +488,25 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
       setUploadSuccessMessage(null);
       const excelResult = parseDeltaExcel(excelBuffer, { sheetName });
       setExcelSelectedSheet(sheetName);
+
+      let sheetCsv = '';
+      try {
+        const workbook = XLSX.read(excelBuffer, { type: 'array' });
+        const worksheet = workbook.Sheets[sheetName];
+        sheetCsv = worksheet ? XLSX.utils.sheet_to_csv(worksheet) : '';
+        setUploadText(sheetCsv);
+      } catch {}
+
       if (excelResult.success && excelResult.projects.length > 0) {
         setParsedPreview(excelResult.projects);
         setUploadSuccessMessage(
-          `✅ Se cargaron ${excelResult.projects.length} iniciativas de la hoja "${sheetName}".`
+          `✅ Se cargaron ${excelResult.projects.length} iniciativas de "${sheetName}". Calibrando con IA en automático...`
         );
-      } else {
-        setUploadError(
-          `La hoja "${sheetName}" no tiene columnas tabulares estándar. Haz clic en "✨ Convertir con IA" para interpretarla.`
-        );
+      }
+
+      const textForAi = sheetCsv || (excelResult.projects.length > 0 ? JSON.stringify(excelResult.projects) : '');
+      if (textForAi && textForAi.length >= 10) {
+        handleConvertWithAi(textForAi, previewDatasetName);
       }
     } catch (err: any) {
       setUploadError(`Error al cambiar a la hoja ${sheetName}: ${err?.message || err}`);
@@ -528,33 +543,27 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
           setExcelAvailableSheets(excelResult.availableSheets || []);
           setExcelSelectedSheet(excelResult.selectedSheet || '');
 
+          let rawCsv = '';
+          try {
+            const workbook = XLSX.read(buffer, { type: 'array' });
+            const sheetName = excelResult.selectedSheet || workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[sheetName];
+            rawCsv = worksheet ? XLSX.utils.sheet_to_csv(worksheet) : '';
+            setUploadText(rawCsv);
+          } catch {}
+
           if (excelResult.success && excelResult.projects.length > 0) {
             setParsedPreview(excelResult.projects);
             setUploadSuccessMessage(
-              `✅ Se detectaron ${excelResult.projects.length} iniciativas en la hoja "${excelResult.selectedSheet}" del archivo Excel.`
+              `✅ Se detectaron ${excelResult.projects.length} iniciativas en la hoja "${excelResult.selectedSheet}". Calibrando con IA en automático...`
             );
-            const previewText = excelResult.projects
-              .map(
-                (p, idx) =>
-                  `${idx + 1}. ${p.name} (Unidad: ${p.businessUnit}): ${p.description}. Impacto: ${p.businessImpact}, Factibilidad: ${p.technicalFeasibility}, Viabilidad Normativa: ${p.regulatoryViability}.`
-              )
-              .join('\n\n');
-            setUploadText(previewText);
           } else {
-            // Excel parsed but couldn't map canonical columns: convert sheet to raw CSV text for Gemini
-            try {
-              const workbook = XLSX.read(buffer, { type: 'array' });
-              const sheetName = excelResult.selectedSheet || workbook.SheetNames[0];
-              const worksheet = workbook.Sheets[sheetName];
-              const rawCsv = worksheet ? XLSX.utils.sheet_to_csv(worksheet) : '';
-              setUploadText(rawCsv);
-            } catch {}
+            setUploadSuccessMessage('✨ Interpretando y estructurando archivo Excel con Gemini IA en automático...');
+          }
 
-            setUploadError(
-              excelResult.error
-                ? `${excelResult.error} — Haz clic en "✨ Convertir con IA" para que Gemini estructure automáticamente los proyectos de este archivo Excel.`
-                : 'El archivo Excel no contiene columnas estándar. Haz clic en "✨ Convertir con IA" para que Gemini lo interprete.'
-            );
+          const textForAi = rawCsv || (excelResult.projects.length > 0 ? JSON.stringify(excelResult.projects) : '');
+          if (textForAi && textForAi.length >= 10) {
+            handleConvertWithAi(textForAi, baseName);
           }
         } catch (err: any) {
           setUploadError(`Error al procesar el archivo Excel: ${err?.message || err}.`);
@@ -599,12 +608,13 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
               regulatoryViability: Number(item.regulatoryViability) || 65,
             }));
             setParsedPreview(valid);
-            setUploadSuccessMessage(`✅ Se detectaron ${valid.length} proyectos en el archivo JSON.`);
+            setUploadSuccessMessage(`✅ Se detectaron ${valid.length} proyectos en JSON. Calibrando con IA en automático...`);
+            handleConvertWithAi(content, baseName);
           } else {
             setUploadError('El archivo JSON no contiene un arreglo de proyectos válido.');
           }
         } catch (jsonErr: any) {
-          setUploadError(`Error de sintaxis JSON: ${jsonErr.message}. Puedes usar "✨ Convertir con IA" para interpretarlo.`);
+          handleConvertWithAi(content, baseName);
         }
         return;
       }
@@ -614,15 +624,11 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
         const csvResult = parseDeltaCsv(content);
         if (csvResult.success && csvResult.projects.length > 0) {
           setParsedPreview(csvResult.projects);
-          setUploadSuccessMessage(`✅ Se detectaron ${csvResult.projects.length} proyectos en CSV (delimitador: "${csvResult.detectedDelimiter === '\t' ? 'TAB' : csvResult.detectedDelimiter}").`);
+          setUploadSuccessMessage(`✅ Se detectaron ${csvResult.projects.length} proyectos en CSV. Calibrando con IA en automático...`);
         } else {
-          // If CSV parse failed or unstructured text, invite user to use AI
-          setUploadError(
-            csvResult.error
-              ? `${csvResult.error} — Haz clic en "✨ Convertir con IA" para que Gemini extraiga automáticamente los proyectos.`
-              : 'El archivo no tiene un formato tabular estricto. Haz clic en "✨ Convertir con IA" para procesarlo con el LLM.'
-          );
+          setUploadSuccessMessage('✨ Interpretando y estructurando archivo con Gemini IA en automático...');
         }
+        handleConvertWithAi(content, baseName);
       }
     };
 
@@ -2231,13 +2237,29 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
                       <Button
                         variant="secondary"
                         type="button"
-                        onClick={handleConvertWithAi}
+                        onClick={() => handleConvertWithAi()}
                         disabled={isConvertingAi || !uploadText.trim()}
-                        className="cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1A73E8] text-xs font-semibold"
+                        className="cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1A73E8] text-xs font-semibold disabled:opacity-50"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        {isConvertingAi ? 'Analizando...' : '✨ Re-calibrar con IA'}
+                        {isConvertingAi ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1A73E8]" />
+                            <span>Calibrando con IA...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>✨ Re-calibrar con IA</span>
+                          </>
+                        )}
                       </Button>
+                    </div>
+                  )}
+
+                  {isConvertingAi && (
+                    <div className="flex items-center gap-2.5 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium animate-pulse">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#1A73E8] shrink-0" />
+                      <span>✨ Calibrando viabilidad normativa y justificaciones con Gemini IA en automático...</span>
                     </div>
                   )}
                 </div>
@@ -2364,20 +2386,37 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
                     variant="primary"
                     type="button"
                     onClick={handleProcessUpload}
-                    className="cursor-pointer flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all"
+                    disabled={isConvertingAi}
+                    className="cursor-pointer flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-75 disabled:cursor-wait"
                   >
-                    <Check className="w-4 h-4" />
-                    <span>Aplicar al Taller Delta ({parsedPreview.length} proyectos)</span>
+                    {isConvertingAi ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-white" />
+                        <span>Calibrando con IA...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>Aplicar al Taller Delta ({parsedPreview.length} proyectos)</span>
+                      </>
+                    )}
                   </Button>
                 ) : (
                   <Button
                     variant="primary"
                     type="button"
                     onClick={handleProcessUpload}
-                    disabled={!uploadText.trim()}
-                    className="cursor-pointer px-4 py-2 rounded-xl bg-[#1A73E8] text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-50 shadow-xs"
+                    disabled={!uploadText.trim() || isConvertingAi}
+                    className="cursor-pointer flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1A73E8] text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-50 shadow-xs"
                   >
-                    Procesar y Evaluar
+                    {isConvertingAi ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-white" />
+                        <span>Calibrando con IA...</span>
+                      </>
+                    ) : (
+                      <span>Procesar y Evaluar</span>
+                    )}
                   </Button>
                 )}
               </div>
