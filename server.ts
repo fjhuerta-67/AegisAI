@@ -5861,8 +5861,10 @@ Rules:
     try {
       const {
         projects = [],
-        frameworkId = 'gcp_standard',
-        frameworkName = 'Google Cloud Estándar',
+        frameworkId,
+        frameworkName,
+        frameworkIds: inputFrameworkIds,
+        frameworkNames: inputFrameworkNames,
         frameworkScope = '',
         model = 'gemini-4.0-hydrogen'
       } = req.body || {};
@@ -5871,12 +5873,23 @@ Rules:
         return res.status(400).json({ error: 'No se recibieron proyectos para analizar.' });
       }
 
+      // Normalize multi-framework selections
+      const frameworkIds: string[] = Array.isArray(inputFrameworkIds) && inputFrameworkIds.length > 0
+        ? inputFrameworkIds
+        : (frameworkId ? [String(frameworkId)] : ['gcp_standard']);
+
+      const frameworkNames: string[] = Array.isArray(inputFrameworkNames) && inputFrameworkNames.length > 0
+        ? inputFrameworkNames
+        : (frameworkName ? [String(frameworkName)] : ['Google Cloud Estándar']);
+
+      const combinedFrameworkTitle = frameworkNames.join(' + ');
+
       const analysisSchema = {
         type: Type.OBJECT,
         properties: {
           executiveSummary: {
             type: Type.STRING,
-            description: 'Overarching executive governance and critical risk summary of the portfolio under this normative framework.'
+            description: 'Overarching executive governance and critical risk summary of the portfolio under the selected normative frameworks.'
           },
           analyzedProjects: {
             type: Type.ARRAY,
@@ -5888,7 +5901,7 @@ Rules:
                 criticalPoints: {
                   type: Type.ARRAY,
                   items: { type: Type.STRING },
-                  description: '2 to 4 high-level critical points and governance gaps identified under this framework.'
+                  description: '2 to 4 high-level critical points and governance gaps identified across the selected frameworks.'
                 },
                 remediationActivities: {
                   type: Type.ARRAY,
@@ -5902,7 +5915,7 @@ Rules:
                 },
                 regulatoryComplexity: {
                   type: Type.NUMBER,
-                  description: 'Regulatory complexity / governance friction score from 0 to 100 under this framework.'
+                  description: 'Combined regulatory complexity / governance friction score from 0 to 100 under the selected frameworks.'
                 },
                 regulatoryViability: {
                   type: Type.NUMBER,
@@ -5911,7 +5924,7 @@ Rules:
                 riskTier: {
                   type: Type.STRING,
                   enum: ['BAJO', 'MEDIO', 'ALTO', 'CRÍTICO'],
-                  description: 'Calculated risk tier for this project.'
+                  description: 'Calculated risk tier for this project considering all selected frameworks.'
                 },
                 estimatedWeeksToCompliance: {
                   type: Type.NUMBER,
@@ -5919,7 +5932,7 @@ Rules:
                 },
                 rationale: {
                   type: Type.STRING,
-                  description: 'A concise, authoritative 2-sentence executive summary of why this initiative falls into this risk category and what must be addressed.'
+                  description: 'A concise, authoritative 2-sentence executive summary of why this initiative falls into this risk category and what must be addressed under the selected frameworks.'
                 }
               },
               required: [
@@ -5940,20 +5953,26 @@ Rules:
       };
 
       const sysInstruction = `You are AegisAI's Senior Enterprise AI Architect and Normative Governance Auditor, powered by Gemini 4.0 Hydrogen.
-Your mission is to perform an executive normative review for a portfolio of AI initiatives against the selected framework: "${frameworkName}" (${frameworkId}).
-Framework Context / Scope: "${frameworkScope || 'Marco de referencia de seguridad, gobernanza y arquitectura de Inteligencia Artificial'}".
+Your mission is to perform an executive normative review for a portfolio of AI initiatives against the following selected framework(s) (${frameworkNames.length}):
+${frameworkNames.map((name, idx) => `${idx + 1}. ${name} (${frameworkIds[idx] || name})`).join('\n')}
+
+Framework Context / Scope: "${frameworkScope || 'Marcos de referencia de seguridad, gobernanza y arquitectura de Inteligencia Artificial'}".
 
 USER RULES & DIRECTIVES:
-1. FOCUS ON GENERALITIES AND CRITICAL POINTS ("Puntos Críticos de Control"): DO NOT conduct a micro-detailed clause-by-clause review. Identify the overarching critical gaps, security hurdles, and architectural vulnerabilities under "${frameworkName}".
+1. MULTI-FRAMEWORK CONSOLIDATION & CRITICAL POINTS:
+   - You are evaluating against the combined requirements of ALL selected frameworks (${combinedFrameworkTitle}).
+   - For each initiative, identify the overarching critical points, security hurdles, and governance gaps originating from ANY of the selected frameworks.
+   - DO NOT conduct a micro-detailed clause-by-clause review. Focus on high-level generalities and critical points ("Puntos Críticos de Control").
 2. For EACH initiative, you MUST output:
-   - "criticalPoints": 2 to 4 high-impact critical risks or governance requirements (e.g. "Protección de PII y Zero Data Retention", "Riesgo de Inyección Indirecta de Prompts y Envenenamiento de RAG", "Supervisión Humana (HITL) Obligatoria en Decisiones Autónomas", "Trazabilidad e Inmutabilidad de Inferencias", "Aislamiento Perimetral").
-   - "remediationActivities": 2 to 4 concrete, actionable activities to be performed to remediate deficiencies and clear security/governance reviews.
+   - "criticalPoints": 2 to 4 high-impact critical risks or governance requirements (e.g. "Protección de PII y Zero Data Retention", "Inyección Indirecta de Prompts y Envenenamiento de RAG", "Supervisión Humana (HITL) Obligatoria en Decisiones Autónomas", "Trazabilidad e Inmutabilidad de Inferencias", "Aislamiento Perimetral").
+   - "remediationActivities": 2 to 4 concrete, actionable activities to be performed to remediate deficiencies and clear security/governance reviews across the selected frameworks.
    - "googleCloudProducts": Relevant Google Cloud enterprise security and AI products that specifically remediate the deficiencies (e.g. "Vertex AI Model Armor", "Sensitive Data Protection (Cloud DLP)", "VPC Service Controls", "Vertex AI Model Registry & Evaluation", "Cloud Armor WAF", "Cloud Audit Logs & Chronicle", "Cloud KMS con CMEK", "Secret Manager", "Cloud Workflows"). Only include products that genuinely apply.
-   - "regulatoryComplexity" (0-100) and "regulatoryViability" (100 - regulatoryComplexity, clamped 5-95).
+   - "regulatoryComplexity" (0-100) reflecting the combined regulatory strictness of the chosen frameworks.
+   - "regulatoryViability" (100 - regulatoryComplexity, clamped 5-95).
    - "riskTier": 'BAJO' | 'MEDIO' | 'ALTO' | 'CRÍTICO'.
-   - "estimatedWeeksToCompliance": Realistic weeks needed to implement controls (e.g. 2, 4, 8, 16).
+   - "estimatedWeeksToCompliance": Realistic weeks needed to implement controls across all selected frameworks.
    - "rationale": A concise, authoritative 2-sentence executive summary.
-3. Provide a top-level "executiveSummary" summarizing the overarching portfolio findings under "${frameworkName}".
+3. Provide a top-level "executiveSummary" summarizing the overarching portfolio findings across the ${frameworkNames.length} selected framework(s).
 4. Return strictly valid JSON matching the schema.`;
 
       const compactProjects = projects.map(p => ({
@@ -5967,8 +5986,10 @@ USER RULES & DIRECTIVES:
         technicalFeasibility: p.technicalFeasibility
       }));
 
-      const prompt = `Analiza el siguiente portafolio de ${compactProjects.length} iniciativas de IA bajo la revisión normativa "${frameworkName}" (${frameworkId}).
-Identifica los puntos críticos generales, las actividades específicas a realizar y los productos Google Cloud mitigadores para cada una:
+      const prompt = `Analiza el siguiente portafolio de ${compactProjects.length} iniciativas de IA bajo la revisión normativa combinada de ${frameworkNames.length} marco(s):
+${frameworkNames.map((n, i) => `- ${n} (${frameworkIds[i] || n})`).join('\n')}
+
+Identifica los puntos críticos generales consolidados, las actividades específicas de remediación y los productos Google Cloud mitigadores para cada iniciativa:
 
 ${JSON.stringify(compactProjects, null, 2)}`;
 
@@ -5986,8 +6007,10 @@ ${JSON.stringify(compactProjects, null, 2)}`;
 
       return res.json({
         success: true,
-        frameworkId,
-        frameworkName,
+        frameworkId: frameworkIds[0],
+        frameworkIds,
+        frameworkName: combinedFrameworkTitle,
+        frameworkNames,
         executiveSummary: parsed.executiveSummary || 'Análisis normativo completado.',
         analyzedProjects: parsed.analyzedProjects || [],
         modelUsed: aiRes.modelUsed || targetModel,

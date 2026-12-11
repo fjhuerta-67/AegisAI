@@ -381,7 +381,9 @@ export type RawDeltaProject = Omit<
 
 export interface DeltaPrioritizationResult {
   perspective: AnalyticalPerspectiveId;
+  perspectives?: AnalyticalPerspectiveId[];
   perspectiveConfig: PerspectiveConfig;
+  perspectiveConfigs?: PerspectiveConfig[];
   weights: {
     businessImpact: number;
     technicalFeasibility: number;

@@ -53,6 +53,37 @@ interface InitialPrioritizationViewProps {
 
 export type PrioritizationTabType = '3D_SPACE' | 'DELTA_2D' | 'TABLE' | 'ROADMAP' | 'CALIBRATION' | 'ALL';
 
+export const STANDARD_FRAMEWORKS = [
+  {
+    id: 'gcp_standard',
+    name: 'Google Cloud Estándar',
+    desc: 'Arquitectura Segura SAIF, Perímetro VPC-SC y mejores prácticas de adopción empresarial.',
+    badge: 'GCP SAIF',
+    perspectiveKey: 'gcp_standard' as AnalyticalPerspectiveId,
+  },
+  {
+    id: 'iso_42001',
+    name: 'ISO/IEC 42001 (Sistema de Gestión de IA)',
+    desc: 'AIMS, evaluación de riesgos de IA, ciclo de vida responsable y cláusulas de gobernanza.',
+    badge: 'ISO AIMS',
+    perspectiveKey: 'iso_42001' as AnalyticalPerspectiveId,
+  },
+  {
+    id: 'owasp_aisvs',
+    name: 'OWASP AI-SVS & LLM Top 10',
+    desc: 'Ciberseguridad y defensa contra inyección de prompts, envenenamiento de RAG y fuga de datos.',
+    badge: 'OWASP AI',
+    perspectiveKey: 'owasp_aisvs' as AnalyticalPerspectiveId,
+  },
+  {
+    id: 'eu_ai_act',
+    name: 'EU AI Act / Regulaciones Internacionales',
+    desc: 'Clasificación de riesgo, supervisión humana (HITL), transparencia y requisitos de alto riesgo.',
+    badge: 'EU AI Act',
+    perspectiveKey: 'eu_ai_act' as AnalyticalPerspectiveId,
+  },
+];
+
 export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps> = ({
   onAuditProject,
 }) => {
@@ -61,9 +92,17 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
   // Active Tab View (Pills Metálicas Modernas)
   const [activeTab, setActiveTab] = useState<PrioritizationTabType>('3D_SPACE');
 
-  // Current Perspective (renamed to Google Cloud Estándar by default)
-  const [selectedPerspectiveId, setSelectedPerspectiveId] =
-    useState<AnalyticalPerspectiveId>('gcp_standard');
+  // Multi-Framework Normative Review Selector (supports single or multi-selection)
+  const [customFrameworks, setCustomFrameworks] = useState<CustomFramework[]>([]);
+  const [selectedReviewIds, setSelectedReviewIds] = useState<string[]>(['gcp_standard']);
+  const [selectedReviewNames, setSelectedReviewNames] = useState<string[]>(['Google Cloud Estándar']);
+  const [selectedPerspectiveIds, setSelectedPerspectiveIds] = useState<AnalyticalPerspectiveId[]>(['gcp_standard']);
+  const [isReviewMenuOpen, setIsReviewMenuOpen] = useState(false);
+
+  // Computed backward-compatible accessors
+  const selectedReviewId = selectedReviewIds[0] || 'gcp_standard';
+  const selectedReviewName = selectedReviewNames.join(' + ') || 'Google Cloud Estándar';
+  const selectedPerspectiveId = selectedPerspectiveIds[0] || 'gcp_standard';
 
   // Active raw projects list (defaults to the single representative 8-initiative portfolio)
   const [activeProjectsList, setActiveProjectsList] = useState<RawDeltaProject[]>(SAMPLE_PRIORITIZATION_PROJECTS);
@@ -78,12 +117,6 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
 
   // Selected project for detail inspection drawer
   const [inspectedProject, setInspectedProject] = useState<DeltaProject | null>(null);
-
-  // Dynamic BYOF Custom Frameworks & Normative Review Selector
-  const [customFrameworks, setCustomFrameworks] = useState<CustomFramework[]>([]);
-  const [selectedReviewId, setSelectedReviewId] = useState<string>('gcp_standard');
-  const [selectedReviewName, setSelectedReviewName] = useState<string>('Google Cloud Estándar');
-  const [isReviewMenuOpen, setIsReviewMenuOpen] = useState(false);
 
   // Gemini 4.0 Hydrogen Analysis Execution State
   const [isAnalyzingGemini, setIsAnalyzingGemini] = useState(false);
@@ -132,26 +165,84 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
   const [excelSelectedSheet, setExcelSelectedSheet] = useState<string>('');
   const [excelBuffer, setExcelBuffer] = useState<ArrayBuffer | null>(null);
 
-  // Recalculate prioritization whenever projects, perspective, or weights change
+  // Recalculate prioritization whenever projects, perspectives, or weights change
   const prioritizationResult: DeltaPrioritizationResult = useMemo(() => {
-    return calculateAegisPrioritization(activeProjectsList, selectedPerspectiveId, weights);
-  }, [activeProjectsList, selectedPerspectiveId, weights]);
+    return calculateAegisPrioritization(activeProjectsList, selectedPerspectiveIds, weights);
+  }, [activeProjectsList, selectedPerspectiveIds, weights]);
 
   // Handle changing perspective and setting default weights
   const handlePerspectiveChange = (id: AnalyticalPerspectiveId) => {
-    setSelectedPerspectiveId(id);
+    setSelectedPerspectiveIds([id]);
     const pConfig = ANALYTICAL_PERSPECTIVES[id];
     if (pConfig) {
       setWeights(pConfig.defaultWeights);
     }
   };
 
-  // Handle selecting a normative review (Standard or BYOF)
-  const handleSelectReview = (id: string, name: string, perspectiveKey: AnalyticalPerspectiveId) => {
-    setSelectedReviewId(id);
-    setSelectedReviewName(name);
-    handlePerspectiveChange(perspectiveKey);
-    setIsReviewMenuOpen(false);
+  // Toggle selection of a normative framework
+  const handleToggleReview = (id: string, name: string, perspectiveKey: AnalyticalPerspectiveId) => {
+    setSelectedReviewIds((prevIds) => {
+      const isAlreadySelected = prevIds.includes(id);
+      let newIds: string[];
+      let newNames: string[];
+      let newPerspectives: AnalyticalPerspectiveId[];
+
+      if (isAlreadySelected) {
+        // Must keep at least one framework selected
+        if (prevIds.length <= 1) return prevIds;
+        newIds = prevIds.filter((item) => item !== id);
+        newNames = selectedReviewNames.filter((item) => item !== name);
+        newPerspectives = selectedPerspectiveIds.filter((item) => item !== perspectiveKey);
+        if (newPerspectives.length === 0) newPerspectives = ['gcp_standard'];
+      } else {
+        newIds = [...prevIds, id];
+        newNames = [...selectedReviewNames, name];
+        newPerspectives = [...selectedPerspectiveIds, perspectiveKey];
+      }
+
+      setSelectedReviewNames(newNames);
+      setSelectedPerspectiveIds(newPerspectives);
+
+      // Recalibrate default weights based on all selected perspectives
+      const configs = newPerspectives.map((pid) => ANALYTICAL_PERSPECTIVES[pid] || ANALYTICAL_PERSPECTIVES.gcp_standard);
+      const avgBiz = Math.round(configs.reduce((acc, c) => acc + c.defaultWeights.businessImpact, 0) / configs.length);
+      const avgTech = Math.round(configs.reduce((acc, c) => acc + c.defaultWeights.technicalFeasibility, 0) / configs.length);
+      const avgReg = Math.max(10, 100 - avgBiz - avgTech);
+      setWeights({ businessImpact: avgBiz, technicalFeasibility: avgTech, regulatoryViability: avgReg });
+
+      return newIds;
+    });
+  };
+
+  const handleSelectAllReviews = () => {
+    const stdIds = STANDARD_FRAMEWORKS.map((f) => f.id);
+    const stdNames = STANDARD_FRAMEWORKS.map((f) => f.name);
+    const stdPerspectives = STANDARD_FRAMEWORKS.map((f) => f.perspectiveKey);
+
+    const customIds = customFrameworks.map((f) => f.id);
+    const customNames = customFrameworks.map((f) => f.name);
+    const customPerspectives: AnalyticalPerspectiveId[] = customFrameworks.map(() => 'byof_custom');
+
+    const allIds = [...stdIds, ...customIds];
+    const allNames = [...stdNames, ...customNames];
+    const allPerspectives = Array.from(new Set([...stdPerspectives, ...customPerspectives]));
+
+    setSelectedReviewIds(allIds);
+    setSelectedReviewNames(allNames);
+    setSelectedPerspectiveIds(allPerspectives);
+
+    const configs = allPerspectives.map((pid) => ANALYTICAL_PERSPECTIVES[pid] || ANALYTICAL_PERSPECTIVES.gcp_standard);
+    const avgBiz = Math.round(configs.reduce((acc, c) => acc + c.defaultWeights.businessImpact, 0) / configs.length);
+    const avgTech = Math.round(configs.reduce((acc, c) => acc + c.defaultWeights.technicalFeasibility, 0) / configs.length);
+    const avgReg = Math.max(10, 100 - avgBiz - avgTech);
+    setWeights({ businessImpact: avgBiz, technicalFeasibility: avgTech, regulatoryViability: avgReg });
+  };
+
+  const handleSelectOnlyGcpStandard = () => {
+    setSelectedReviewIds(['gcp_standard']);
+    setSelectedReviewNames(['Google Cloud Estándar']);
+    setSelectedPerspectiveIds(['gcp_standard']);
+    setWeights(ANALYTICAL_PERSPECTIVES.gcp_standard.defaultWeights);
   };
 
   // Quick preset weight buttons
@@ -185,11 +276,15 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
     setAnalysisStep(1);
     setAnalysisStepMessage('Conectando con Gemini 4.0 Hydrogen...');
 
+    const frameworkSummaryText = selectedReviewNames.length > 1
+      ? `${selectedReviewNames.length} marcos normativos (${selectedReviewNames.join(', ')})`
+      : `"${selectedReviewNames[0]}"`;
+
     const startTime = Date.now();
 
     const t2 = setTimeout(() => {
       setAnalysisStep(2);
-      setAnalysisStepMessage(`Analizando ${activeProjectsList.length} iniciativas frente a "${selectedReviewName}"...`);
+      setAnalysisStepMessage(`Analizando ${activeProjectsList.length} iniciativas frente a ${frameworkSummaryText}...`);
     }, 800);
 
     const t3 = setTimeout(() => {
@@ -209,8 +304,10 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
         headers,
         body: JSON.stringify({
           projects: activeProjectsList,
-          frameworkId: selectedReviewId,
-          frameworkName: selectedReviewName,
+          frameworkIds: selectedReviewIds,
+          frameworkNames: selectedReviewNames,
+          frameworkId: selectedReviewIds.join(','),
+          frameworkName: selectedReviewNames.join(' + '),
         }),
       });
 
@@ -236,7 +333,7 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
       if (data.analyzedProjects && Array.isArray(data.analyzedProjects)) {
         setActiveProjectsList(data.analyzedProjects);
         setAnalysisSuccess(
-          `Revisión normativa completada exitosamente con Gemini 4.0 Hydrogen bajo "${selectedReviewName}". Se recalibraron ${data.analyzedProjects.length} iniciativas con puntos críticos, actividades requeridas y productos Google Cloud mitigadores.`
+          `Revisión normativa completada exitosamente con Gemini 4.0 Hydrogen bajo ${frameworkSummaryText}. Se recalibraron ${data.analyzedProjects.length} iniciativas con puntos críticos consolidados, actividades requeridas y productos Google Cloud mitigadores.`
         );
       } else {
         throw new Error('Respuesta inválida del servidor');
@@ -567,7 +664,7 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
     setUploadError('No se detectó un formato CSV o JSON estándar. Haz clic en "✨ Convertir con IA (Gemini)" para que el LLM lo interprete y estructure automáticamente.');
   };
 
-  const currentPerspective = ANALYTICAL_PERSPECTIVES[selectedPerspectiveId];
+  const currentPerspective = prioritizationResult.perspectiveConfig;
 
   return (
     <div className="p-6 md:p-8 flex-1 overflow-y-auto bg-white font-sans max-w-7xl mx-auto w-full space-y-6">
@@ -582,131 +679,165 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {/* Normative Review Menu (Catálogos AI + BYOF) */}
+            {/* Multi-Framework Normative Review Menu (Catálogos AI + BYOF) */}
             <div className="relative">
               <button
                 onClick={() => setIsReviewMenuOpen(!isReviewMenuOpen)}
                 className="cursor-pointer font-bold px-3 py-2 text-xs border border-blue-200 text-blue-900 bg-blue-50/70 hover:bg-blue-100 transition-all rounded-xl shadow-2xs flex items-center gap-1.5"
-                title="Seleccionar catálogo o marco normativo para la revisión"
+                title="Seleccionar catálogo o marco normativo para la revisión (permite selección múltiple)"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1A73E8]" />
-                <span>Revisión: <strong>{selectedReviewName}</strong></span>
+                <span>
+                  Revisión: <strong>{selectedReviewNames.length === 1 ? selectedReviewNames[0] : `${selectedReviewNames.length} marcos`}</strong>
+                </span>
+                {selectedReviewNames.length > 1 && (
+                  <span className="px-1.5 py-0.2 bg-[#1A73E8] text-white rounded-full text-[10px] font-bold">
+                    {selectedReviewNames.length}
+                  </span>
+                )}
                 <ChevronRight className={`w-3.5 h-3.5 text-blue-500 transition-transform ${isReviewMenuOpen ? '-rotate-90' : 'rotate-90'}`} />
               </button>
 
               {isReviewMenuOpen && (
-                <div className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-80 rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1">
-                  <div className="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 flex items-center justify-between">
-                    <span>Catálogos AI & Normativas</span>
-                    <span className="text-[10px] text-blue-600 font-mono">Generalidades</span>
+                <div className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-88 rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1 flex flex-col max-h-[85vh]">
+                  {/* Dropdown Header & Quick Selection Actions */}
+                  <div className="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#1A73E8]" />
+                        <span>Marcos Normativos</span>
+                      </div>
+                      <div className="text-[10px] text-slate-500">Selección múltiple para cruce simultáneo</div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={handleSelectAllReviews}
+                        className="px-2 py-0.5 text-[10px] font-bold text-blue-700 hover:bg-blue-50 rounded border border-blue-200 transition-colors cursor-pointer"
+                        title="Seleccionar todos los marcos"
+                      >
+                        Todos
+                      </button>
+                      <button
+                        onClick={handleSelectOnlyGcpStandard}
+                        className="px-2 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-100 rounded border border-slate-200 transition-colors cursor-pointer"
+                        title="Solo Google Cloud Estándar"
+                      >
+                        Solo GCP
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="py-1">
-                    <div className="px-3.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Estándares Globales de IA
-                    </div>
-                    <button
-                      onClick={() => handleSelectReview('gcp_standard', 'Google Cloud Estándar', 'gcp_standard')}
-                      className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                        selectedReviewId === 'gcp_standard' ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <Cloud className="w-3.5 h-3.5 text-[#1A73E8]" />
-                          <span>Google Cloud Estándar</span>
-                        </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">Arquitectura y seguridad de referencia</div>
+                  {/* Frameworks List with Checkboxes */}
+                  <div className="overflow-y-auto py-1 max-h-96 divide-y divide-slate-100">
+                    {/* Global AI Standards */}
+                    <div className="py-1">
+                      <div className="px-3.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        Estándares Globales de IA
                       </div>
-                      {selectedReviewId === 'gcp_standard' && <Check className="w-3.5 h-3.5 text-[#1A73E8]" />}
-                    </button>
-
-                    <button
-                      onClick={() => handleSelectReview('iso_42001', 'ISO/IEC 42001', 'iso_42001')}
-                      className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                        selectedReviewId === 'iso_42001' ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-                          <span>ISO/IEC 42001 (AIMS)</span>
-                        </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">Gestión integral de IA responsable</div>
-                      </div>
-                      {selectedReviewId === 'iso_42001' && <Check className="w-3.5 h-3.5 text-[#1A73E8]" />}
-                    </button>
-
-                    <button
-                      onClick={() => handleSelectReview('owasp_aisvs', 'OWASP AI-SVS', 'owasp_aisvs')}
-                      className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                        selectedReviewId === 'owasp_aisvs' ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5 text-rose-600" />
-                          <span>OWASP AI-SVS & LLM Top 10</span>
-                        </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">Seguridad contra ataques y vulnerabilidades</div>
-                      </div>
-                      {selectedReviewId === 'owasp_aisvs' && <Check className="w-3.5 h-3.5 text-[#1A73E8]" />}
-                    </button>
-
-                    <button
-                      onClick={() => handleSelectReview('eu_ai_act', 'EU AI Act', 'eu_ai_act')}
-                      className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                        selectedReviewId === 'eu_ai_act' ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <Award className="w-3.5 h-3.5 text-amber-600" />
-                          <span>EU AI Act</span>
-                        </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">Clasificación de riesgo y requisitos de alto riesgo</div>
-                      </div>
-                      {selectedReviewId === 'eu_ai_act' && <Check className="w-3.5 h-3.5 text-[#1A73E8]" />}
-                    </button>
-                  </div>
-
-                  {/* BYOF Frameworks */}
-                  <div className="pt-2 border-t border-slate-100">
-                    <div className="px-3.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                      <span>Marcos Personalizados (BYOF)</span>
-                      <span className="text-slate-500">{customFrameworks.length} disponibles</span>
-                    </div>
-                    {customFrameworks.length === 0 ? (
-                      <div className="px-3.5 py-2 text-[11px] text-slate-500 italic">
-                        No hay marcos BYOF ingestados aún (puedes crearlos en Catálogos).
-                      </div>
-                    ) : (
-                      customFrameworks.map((fw) => {
-                        const isSelected = selectedReviewId === fw.id;
+                      {STANDARD_FRAMEWORKS.map((fw) => {
+                        const isSelected = selectedReviewIds.includes(fw.id);
                         return (
-                          <button
+                          <div
                             key={fw.id}
-                            onClick={() => handleSelectReview(fw.id, fw.name, 'byof_custom')}
-                            className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                              isSelected ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                            onClick={() => handleToggleReview(fw.id, fw.name, fw.perspectiveKey)}
+                            className={`px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer select-none ${
+                              isSelected ? 'bg-blue-50/70 text-blue-900' : 'text-slate-700 hover:bg-slate-50'
                             }`}
                           >
-                            <div className="truncate pr-2">
-                              <div className="flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                                  {fw.shortCode || 'BYOF'}
-                                </span>
-                                <span className="truncate">{fw.name}</span>
+                            <div className="flex items-start gap-2.5 pr-2">
+                              <div
+                                className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-all ${
+                                  isSelected
+                                    ? 'bg-[#1A73E8] border-[#1A73E8] text-white shadow-2xs'
+                                    : 'border-slate-300 bg-white'
+                                }`}
+                              >
+                                {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                               </div>
-                              <div className="text-[10px] text-slate-500 truncate mt-0.5">
-                                {fw.jurisdiction || 'Personalizado'}
+                              <div>
+                                <div className="flex items-center gap-1.5 font-bold">
+                                  {fw.id === 'gcp_standard' && <Cloud className="w-3.5 h-3.5 text-[#1A73E8]" />}
+                                  {fw.id === 'iso_42001' && <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />}
+                                  {fw.id === 'owasp_aisvs' && <ShieldCheck className="w-3.5 h-3.5 text-rose-600" />}
+                                  {fw.id === 'eu_ai_act' && <Award className="w-3.5 h-3.5 text-amber-600" />}
+                                  <span>{fw.name}</span>
+                                </div>
+                                <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">{fw.desc}</div>
                               </div>
                             </div>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-[#1A73E8] shrink-0" />}
-                          </button>
+                            <span
+                              className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0 ${
+                                isSelected ? 'bg-blue-200/60 text-blue-800' : 'bg-slate-100 text-slate-500'
+                              }`}
+                            >
+                              {fw.badge}
+                            </span>
+                          </div>
                         );
-                      })
-                    )}
+                      })}
+                    </div>
+
+                    {/* BYOF Frameworks */}
+                    <div className="py-1">
+                      <div className="px-3.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                        <span>Marcos Personalizados (BYOF)</span>
+                        <span className="text-slate-500">{customFrameworks.length} disponibles</span>
+                      </div>
+                      {customFrameworks.length === 0 ? (
+                        <div className="px-3.5 py-2 text-[11px] text-slate-500 italic">
+                          No hay marcos BYOF ingestados aún (puedes crearlos en Catálogos).
+                        </div>
+                      ) : (
+                        customFrameworks.map((fw) => {
+                          const isSelected = selectedReviewIds.includes(fw.id);
+                          return (
+                            <div
+                              key={fw.id}
+                              onClick={() => handleToggleReview(fw.id, fw.name, 'byof_custom')}
+                              className={`px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer select-none ${
+                                isSelected ? 'bg-purple-50/70 text-purple-900' : 'text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className="flex items-start gap-2.5 pr-2">
+                                <div
+                                  className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-all ${
+                                    isSelected
+                                      ? 'bg-purple-600 border-purple-600 text-white shadow-2xs'
+                                      : 'border-slate-300 bg-white'
+                                  }`}
+                                >
+                                  {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-1.5 font-bold">
+                                    <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                      {fw.shortCode || 'BYOF'}
+                                    </span>
+                                    <span className="truncate">{fw.name}</span>
+                                  </div>
+                                  <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">
+                                    {fw.jurisdiction || 'Marco personalizado ingestador'}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Dropdown Footer */}
+                  <div className="px-3.5 pt-2 pb-1 border-t border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-slate-50/60 rounded-b-2xl">
+                    <div className="text-[11px] text-slate-600 font-medium">
+                      <strong className="text-blue-700">{selectedReviewIds.length}</strong> marco(s) activo(s)
+                    </div>
+                    <button
+                      onClick={() => setIsReviewMenuOpen(false)}
+                      className="px-3 py-1 bg-[#1A73E8] hover:bg-blue-600 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer shadow-2xs"
+                    >
+                      Listo
+                    </button>
                   </div>
                 </div>
               )}
@@ -777,6 +908,48 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
           </div>
         }
       />
+
+      {/* Active Multi-Frameworks Pills Bar */}
+      {selectedReviewNames.length > 1 && (
+        <div className="p-3 bg-blue-50/50 border border-blue-200/80 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#1A73E8]" />
+              <span>Marcos Normativos Activos ({selectedReviewNames.length}):</span>
+            </span>
+            {selectedReviewIds.map((id, idx) => {
+              const name = selectedReviewNames[idx] || id;
+              const isStandard = STANDARD_FRAMEWORKS.some((f) => f.id === id);
+              const pKey = isStandard
+                ? (STANDARD_FRAMEWORKS.find((f) => f.id === id)?.perspectiveKey || 'gcp_standard')
+                : 'byof_custom';
+              return (
+                <span
+                  key={id}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-white border border-blue-200 text-slate-800 shadow-2xs"
+                >
+                  <span>{name}</span>
+                  {selectedReviewIds.length > 1 && (
+                    <button
+                      onClick={() => handleToggleReview(id, name, pKey)}
+                      className="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer p-0.5 rounded"
+                      title={`Desmarcar ${name}`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+          <button
+            onClick={handleSelectOnlyGcpStandard}
+            className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer px-1"
+          >
+            Restablecer a solo GCP Estándar
+          </button>
+        </div>
+      )}
 
       {/* Cognitive Progress Banner for Gemini 4.0 Hydrogen Analysis */}
       {isAnalyzingGemini && (
@@ -1035,12 +1208,13 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
               {Object.values(ANALYTICAL_PERSPECTIVES).map((p) => (
                 <button
                   key={p.id}
-                  onClick={() => handlePerspectiveChange(p.id)}
+                  onClick={() => handleToggleReview(p.id, p.name, p.id)}
                   className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer ${
-                    selectedPerspectiveId === p.id
+                    selectedPerspectiveIds.includes(p.id)
                       ? 'bg-[#1A73E8] text-white font-bold shadow-2xs'
                       : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200'
                   }`}
+                  title={`Alternar ${p.name}`}
                 >
                   {p.name.split('(')[0].trim()}
                 </button>
@@ -1099,11 +1273,11 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
 
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
               {Object.values(ANALYTICAL_PERSPECTIVES).map((p) => {
-                const isSelected = selectedPerspectiveId === p.id;
+                const isSelected = selectedPerspectiveIds.includes(p.id);
                 return (
                   <button
                     key={p.id}
-                    onClick={() => handlePerspectiveChange(p.id)}
+                    onClick={() => handleToggleReview(p.id, p.name, p.id)}
                     className={`text-left p-4 rounded-2xl border transition-all relative flex flex-col justify-between cursor-pointer ${
                       isSelected
                         ? 'bg-blue-50/50 border-[#1A73E8] ring-2 ring-blue-500/20 shadow-xs'

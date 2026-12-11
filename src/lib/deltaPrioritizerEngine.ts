@@ -252,10 +252,53 @@ export const SAMPLE_DELTA_LOGISTICS_PROJECTS = SAMPLE_PRIORITIZATION_PROJECTS;
 
 export function calculateAegisPrioritization(
   inputProjects: Omit<DeltaProject, 'deltaOriginalRank' | 'aegisFinalScore' | 'aegisFinalRank' | 'rankShift' | 'riskTier' | 'implementationWave' | 'estimatedWeeksToCompliance' | 'frameworksTriggered' | 'guardrailsChecklist' | 'rationale'>[],
-  perspectiveId: AnalyticalPerspectiveId = 'delta_standard',
+  perspectiveId: AnalyticalPerspectiveId | AnalyticalPerspectiveId[] = 'delta_standard',
   customWeights?: { businessImpact: number; technicalFeasibility: number; regulatoryViability: number }
 ): DeltaPrioritizationResult {
-  const perspectiveConfig = ANALYTICAL_PERSPECTIVES[perspectiveId] || ANALYTICAL_PERSPECTIVES.delta_standard;
+  const perspectiveIds: AnalyticalPerspectiveId[] = Array.isArray(perspectiveId)
+    ? (perspectiveId.length > 0 ? perspectiveId : ['delta_standard'])
+    : [perspectiveId];
+
+  const primaryPerspectiveId = perspectiveIds[0];
+  const configs = perspectiveIds.map(id => ANALYTICAL_PERSPECTIVES[id] || ANALYTICAL_PERSPECTIVES.delta_standard);
+
+  // Synthesize combined perspective config
+  let perspectiveConfig: PerspectiveConfig;
+  if (configs.length === 1) {
+    perspectiveConfig = configs[0];
+  } else {
+    // Determine highest strictness
+    const strictnessRank: Record<string, number> = {
+      'Crítico': 4,
+      'Extremo': 3,
+      'Alto': 2,
+      'Equilibrado': 1
+    };
+    const highestStrictness = configs.reduce((max, c) => {
+      const currentRank = strictnessRank[c.regulatoryStrictness] || 1;
+      const maxRank = strictnessRank[max] || 1;
+      return currentRank > maxRank ? c.regulatoryStrictness : max;
+    }, configs[0].regulatoryStrictness);
+
+    // Default weights: average of selected configs
+    const avgBiz = Math.round(configs.reduce((acc, c) => acc + c.defaultWeights.businessImpact, 0) / configs.length);
+    const avgTech = Math.round(configs.reduce((acc, c) => acc + c.defaultWeights.technicalFeasibility, 0) / configs.length);
+    const avgReg = Math.max(10, 100 - avgBiz - avgTech);
+
+    perspectiveConfig = {
+      id: primaryPerspectiveId,
+      name: `Revisión Multi-Marco (${configs.map(c => c.name.split('(')[0].trim()).join(' + ')})`,
+      shortDescription: `Evaluación consolidada bajo: ${configs.map(c => c.name.split('(')[0].trim()).join(', ')}`,
+      defaultWeights: {
+        businessImpact: avgBiz,
+        technicalFeasibility: avgTech,
+        regulatoryViability: avgReg,
+      },
+      focusAreas: Array.from(new Set(configs.flatMap(c => c.focusAreas))),
+      regulatoryStrictness: highestStrictness,
+      primaryFrameworks: Array.from(new Set(configs.flatMap(c => c.primaryFrameworks))),
+    };
+  }
   
   // Weights resolution and normalization to 1.0 (100%)
   const rawWeights = customWeights || perspectiveConfig.defaultWeights;
@@ -282,27 +325,29 @@ export function calculateAegisPrioritization(
 
   // 2. Perform Regulatory Complexity & Governance Viability Assessment
   const evaluatedProjects: DeltaProject[] = projectsWithDeltaRank.map((p) => {
-    // Dynamic adjustment based on perspective strictness
+    // Dynamic adjustment based on perspective strictness across all selected frameworks
     let adjustedRegComplexity = p.regulatoryComplexity;
 
-    // Perspective-specific rules
-    if (perspectiveId === 'banking_finance' || perspectiveId === 'iso_42001') {
-      if (p.dataTypes.some(d => /financier|crédito|bancari|sat|transacc/i.test(d))) {
-        adjustedRegComplexity = Math.min(98, adjustedRegComplexity + 12);
+    // Perspective-specific rules across all selected frameworks
+    for (const pid of perspectiveIds) {
+      if (pid === 'banking_finance' || pid === 'iso_42001') {
+        if (p.dataTypes.some(d => /financier|crédito|bancari|sat|transacc/i.test(d))) {
+          adjustedRegComplexity = Math.min(98, adjustedRegComplexity + 12);
+        }
+        if (/autónomo|scoring/i.test(p.name)) {
+          adjustedRegComplexity = Math.min(99, adjustedRegComplexity + 15);
+        }
+      } else if (pid === 'ciso_zerotrust' || pid === 'owasp_aisvs') {
+        if (/chatbot|atención|conversacion/i.test(p.name) || p.dataTypes.some(d => /chat|mensajes/i.test(d))) {
+          adjustedRegComplexity = Math.min(98, adjustedRegComplexity + 15);
+        }
+      } else if (pid === 'eu_ai_act') {
+        if (/biométr|operador|desempeño|crédito autónomo|facial/i.test(p.name)) {
+          adjustedRegComplexity = Math.min(99, adjustedRegComplexity + 20);
+        }
+      } else if (pid === 'byof_custom') {
+        adjustedRegComplexity = Math.min(99, adjustedRegComplexity + 8);
       }
-      if (/autónomo|scoring/i.test(p.name)) {
-        adjustedRegComplexity = Math.min(99, adjustedRegComplexity + 15);
-      }
-    } else if (perspectiveId === 'ciso_zerotrust' || perspectiveId === 'owasp_aisvs') {
-      if (/chatbot|atención|conversacion/i.test(p.name) || p.dataTypes.some(d => /chat|mensajes/i.test(d))) {
-        adjustedRegComplexity = Math.min(98, adjustedRegComplexity + 15);
-      }
-    } else if (perspectiveId === 'eu_ai_act') {
-      if (/biométr|operador|desempeño|crédito autónomo|facial/i.test(p.name)) {
-        adjustedRegComplexity = Math.min(99, adjustedRegComplexity + 20);
-      }
-    } else if (perspectiveId === 'byof_custom') {
-      adjustedRegComplexity = Math.min(99, adjustedRegComplexity + 8);
     }
 
     const regulatoryViability = Math.max(5, Math.min(98, Math.round(100 - adjustedRegComplexity)));
@@ -422,8 +467,10 @@ export function calculateAegisPrioritization(
   const criticalRiskCount = evaluatedProjects.filter(p => p.riskTier === 'CRÍTICO').length;
 
   return {
-    perspective: perspectiveId,
+    perspective: primaryPerspectiveId,
+    perspectives: perspectiveIds,
     perspectiveConfig,
+    perspectiveConfigs: configs,
     weights: {
       businessImpact: Math.round(normWeightBiz * 100),
       technicalFeasibility: Math.round(normWeightTech * 100),
