@@ -35,7 +35,7 @@ export function AdminSettingsView() {
     isConfigured: true,
     geminiBackend: 'vertex_ai',
     maskedKey: 'Vertex AI IAM / ADC (Sin API Key)',
-    preferredModel: 'gemini-3.8-flash',
+    preferredModel: 'gemini-4.0-hydrogen',
     temperature: 0.0,
     maxTokens: 8192,
     source: 'vertex_ai_adc'
@@ -48,7 +48,7 @@ export function AdminSettingsView() {
   const [provider, setProvider] = useState<LLMProviderType>('gemini');
 
   // Vertex AI / Gemini specific fields (Keyless ADC on GCP)
-  const [geminiModel, setGeminiModel] = useState('gemini-3.8-flash');
+  const [geminiModel, setGeminiModel] = useState('gemini-4.0-hydrogen');
 
   // Anthropic / OpenRouter / OpenAI / Custom specific fields
   const [openaiApiKeyInput, setOpenaiApiKeyInput] = useState('');
@@ -517,7 +517,8 @@ export function AdminSettingsView() {
                         onChange={(e) => setGeminiModel(e.target.value)}
                         className="w-full mt-1 border-[1.5px] border-[#1A1A1A] rounded-none p-2.5 text-sm bg-white focus:ring-2 focus:ring-[#1B5FA6] focus:outline-none"
                       >
-                        <option value="gemini-3.8-flash">gemini-3.8-flash (Predeterminado - Alta velocidad y precisión • $0.43/auditoría)</option>
+                        <option value="gemini-4.0-hydrogen">gemini-4.0-hydrogen (Predeterminado - Modelo Frontier Razonamiento y Gobernanza • $0.50/auditoría)</option>
+                        <option value="gemini-3.8-flash">gemini-3.8-flash (Alta velocidad y precisión • $0.43/auditoría)</option>
                         <option value="gemini-4.0-argon">gemini-4.0-argon (Modelo Frontier Multimodal y Regulatorio • $1.14/auditoría)</option>
                         <option value="gemini-3.1-pro">gemini-3.1-pro (Razonamiento profundo y arquitecturas complejas • $1.22/auditoría)</option>
                         <option value="gemini-3.7-flash">gemini-3.7-flash (Contingencia de alta velocidad 1 • $0.43/auditoría)</option>

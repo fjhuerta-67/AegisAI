@@ -237,6 +237,47 @@ export async function exportPrioritizationPDF(
     doc.text(splitRationale, 17, currentY);
     currentY += splitRationale.length * 3.8 + 2;
 
+    // Critical Points, Activities & Google Cloud Products
+    if (proj.criticalPoints && proj.criticalPoints.length > 0) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(185, 28, 28); // red-700
+      doc.text('Puntos Críticos Normativos:', 17, currentY);
+      currentY += 4;
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(51, 65, 85);
+      proj.criticalPoints.forEach((cp) => {
+        const splitCp = doc.splitTextToSize(`• ${cp}`, pageWidth - 36);
+        doc.text(splitCp, 20, currentY);
+        currentY += splitCp.length * 3.4;
+      });
+      currentY += 1.5;
+    }
+
+    if (proj.remediationActivities && proj.remediationActivities.length > 0) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(30, 64, 175); // blue-800
+      doc.text('Actividades a Realizarse (Remediación):', 17, currentY);
+      currentY += 4;
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(51, 65, 85);
+      proj.remediationActivities.forEach((act) => {
+        const splitAct = doc.splitTextToSize(`• ${act}`, pageWidth - 36);
+        doc.text(splitAct, 20, currentY);
+        currentY += splitAct.length * 3.4;
+      });
+      currentY += 1.5;
+    }
+
+    if (proj.googleCloudProducts && proj.googleCloudProducts.length > 0) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(14, 116, 144); // cyan-700
+      doc.text(`Productos Google Cloud Mitigadores: ${proj.googleCloudProducts.join(' • ')}`, 17, currentY);
+      currentY += 5;
+    }
+
     // Checklist Guardrails Table
     const guardrailRows = proj.guardrailsChecklist.map((g) => [
       g.priority,
@@ -280,7 +321,7 @@ export async function exportPrioritizationPDF(
   });
 
   // Save the document
-  const fileName = `AegisAI_Priorizacion_Inicial_Delta_${new Date().toISOString().slice(0, 10)}.pdf`;
+  const fileName = `AegisAI_Priorizacion_Inicial_${new Date().toISOString().slice(0, 10)}.pdf`;
   doc.save(fileName);
 }
 
@@ -300,6 +341,9 @@ export function exportPrioritizationCSV(result: DeltaPrioritizationResult): void
     'Nivel_Riesgo',
     'Ola_Implementacion',
     'Semanas_Estimadas_Compliance',
+    'Puntos_Criticos_Normativos',
+    'Actividades_Remediacion',
+    'Productos_Google_Cloud',
     'Marcos_Aplicables',
     'Diagnostico_Aegis',
   ];
@@ -319,6 +363,9 @@ export function exportPrioritizationCSV(result: DeltaPrioritizationResult): void
     `"${p.riskTier}"`,
     `"${p.implementationWave}"`,
     p.estimatedWeeksToCompliance,
+    `"${(p.criticalPoints || []).join('; ').replace(/"/g, '""')}"`,
+    `"${(p.remediationActivities || []).join('; ').replace(/"/g, '""')}"`,
+    `"${(p.googleCloudProducts || []).join('; ').replace(/"/g, '""')}"`,
     `"${p.frameworksTriggered.join('; ')}"`,
     `"${p.rationale.replace(/"/g, '""')}"`,
   ]);

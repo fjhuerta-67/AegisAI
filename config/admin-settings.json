@@ -1,7 +1,7 @@
 {
   "provider": "gemini",
   "geminiApiKey": "",
-  "preferredModel": "gemini-3.8-flash",
+  "preferredModel": "gemini-4.0-hydrogen",
   "openaiApiKey": "",
   "openaiBaseUrl": "https://api.openai.com/v1",
   "openaiModel": "gpt-4o",

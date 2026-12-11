@@ -9,10 +9,10 @@ import {
 } from '../types';
 
 export const ANALYTICAL_PERSPECTIVES: Record<AnalyticalPerspectiveId, PerspectiveConfig> = {
-  delta_standard: {
-    id: 'delta_standard',
-    name: 'Google Cloud Delta Estándar (Equilibrado)',
-    shortDescription: 'Balance estratégico entre Valor de Negocio, Factibilidad Técnica y Gobernanza de IA',
+  gcp_standard: {
+    id: 'gcp_standard',
+    name: 'Google Cloud Estándar',
+    shortDescription: 'Marco de Adopción y Arquitectura Segura de Google Cloud (SAIF, Aislamiento y Resiliencia)',
     defaultWeights: {
       businessImpact: 40,
       technicalFeasibility: 30,
@@ -20,54 +20,35 @@ export const ANALYTICAL_PERSPECTIVES: Record<AnalyticalPerspectiveId, Perspectiv
     },
     focusAreas: [
       'Aceleración a Producción',
-      'Mitigación Temprana de Fricción',
-      'Gobernanza Pragmática ISO 42001',
-      'Seguridad OWASP AI-SVS L1/L2',
+      'Arquitectura Segura SAIF',
+      'Gobernanza Pragmática',
+      'Aislamiento Perimetral VPC-SC',
     ],
     regulatoryStrictness: 'Equilibrado',
-    primaryFrameworks: ['ISO/IEC 42001', 'OWASP AI-SVS v1.0', 'GCP AI Adoption Framework'],
+    primaryFrameworks: ['Google Cloud SAIF', 'GCP AI Adoption Framework', 'Google Cloud Security Standards'],
   },
-  banking_finance: {
-    id: 'banking_finance',
-    name: 'Banca & Servicios Financieros (CNBV / Basilea / MRM)',
-    shortDescription: 'Tolerancia cero a decisiones opacas, fuga de datos financieros o alucinaciones no auditadas',
+  iso_42001: {
+    id: 'iso_42001',
+    name: 'ISO/IEC 42001 (Sistema de Gestión de IA)',
+    shortDescription: 'Sistema de Gestión de Inteligencia Artificial (Políticas, Roles, Ciclo de Vida y Evaluación de Impacto)',
     defaultWeights: {
       businessImpact: 30,
       technicalFeasibility: 25,
       regulatoryViability: 45,
     },
     focusAreas: [
-      'Cumplimiento CNBV Circular Única',
-      'Protección de Datos Financieros (PCI-DSS)',
-      'Model Risk Management (MRM / SR 11-7)',
-      'Trazabilidad Inmutable 5 Años',
-      'Explicabilidad y Cero Sesgo Crediticio',
-    ],
-    regulatoryStrictness: 'Extremo',
-    primaryFrameworks: ['CNBV CUB', 'PCI-DSS v4.0', 'ISO/IEC 42001', 'OWASP AI-SVS'],
-  },
-  retail_ecommerce: {
-    id: 'retail_ecommerce',
-    name: 'Retail & E-Commerce Omnicanal (Customer Trust)',
-    shortDescription: 'Prioriza la experiencia del cliente y la privacidad masiva de consumidores (LFPDPPP/GDPR)',
-    defaultWeights: {
-      businessImpact: 45,
-      technicalFeasibility: 25,
-      regulatoryViability: 30,
-    },
-    focusAreas: [
-      'Privacidad de Consumidores (LFPDPPP)',
-      'Prevención de Inyección en Bots de Atención',
-      'Seguridad en Transacciones y Devoluciones',
-      'Precios y Promociones Algorítmicas Éticas',
+      'Cláusula 6.1 Gestión de Riesgos de IA',
+      'Cláusula 8.2 Ciclo de Vida Responsable',
+      'Cláusula 9 Evaluación de Desempeño',
+      'A.8 Mitigación de Sesgo y Trazabilidad',
     ],
     regulatoryStrictness: 'Alto',
-    primaryFrameworks: ['LFPDPPP / GDPR', 'PROFECO Comercio Electrónico', 'OWASP AI-SVS', 'ISO 42001'],
+    primaryFrameworks: ['ISO/IEC 42001:2023', 'ISO/IEC 23894', 'ISO/IEC 22989'],
   },
-  ciso_zerotrust: {
-    id: 'ciso_zerotrust',
-    name: 'CISO / Ciberseguridad Ofensiva & Zero-Trust',
-    shortDescription: 'Foco agresivo en vectores de ataque adversario de IA: inyección de prompts, envenenamiento y fuga',
+  owasp_aisvs: {
+    id: 'owasp_aisvs',
+    name: 'OWASP AI-SVS & LLM Top 10 (Ciberseguridad)',
+    shortDescription: 'Ciberseguridad Ofensiva/Defensiva: Inyección de Prompts, Envenenamiento de RAG y Fuga de Datos',
     defaultWeights: {
       businessImpact: 25,
       technicalFeasibility: 25,
@@ -75,44 +56,98 @@ export const ANALYTICAL_PERSPECTIVES: Record<AnalyticalPerspectiveId, Perspectiv
     },
     focusAreas: [
       'Inyección Indirecta de Prompts (OWASP LLM01)',
+      'Fuga de Información y PII (OWASP LLM02)',
       'Envenenamiento de RAG y Embeddings (OWASP LLM03)',
-      'Extracción de Modelos y Datos de Entrenamiento',
-      'Aislamiento Perimetral VPC-SC & Cloud Armor',
+      'Aislamiento Perimetral y Zero-Trust (OWASP AI-SVS L2/L3)',
     ],
     regulatoryStrictness: 'Crítico',
-    primaryFrameworks: ['OWASP AI-SVS v1.0 (L3)', 'NIST AI RMF', 'Google SAIF (Secure AI Framework)'],
+    primaryFrameworks: ['OWASP AI-SVS v1.0', 'OWASP Top 10 for LLM Applications 2025', 'NIST AI RMF'],
   },
   eu_ai_act: {
     id: 'eu_ai_act',
-    name: 'Regulación Internacional / EU AI Act',
-    shortDescription: 'Clasificación estricta por categorías de riesgo (Inaceptable, Alto Riesgo, Transparencia)',
+    name: 'EU AI Act / Regulaciones Internacionales',
+    shortDescription: 'Clasificación estricta por Tiers de Riesgo, Supervisión Humana (HITL) y Transparencia',
     defaultWeights: {
       businessImpact: 30,
       technicalFeasibility: 20,
       regulatoryViability: 50,
     },
     focusAreas: [
-      'Tiers de Riesgo EU AI Act',
+      'Tiers de Riesgo EU AI Act (Anexo III)',
       'Supervisión Humana Obligatoria (HITL)',
       'Marcaje de Agua y Transparencia GenAI',
       'Evaluación de Conformidad Pre-Mercado',
     ],
     regulatoryStrictness: 'Extremo',
-    primaryFrameworks: ['EU AI Act (Reglamento 2024/1689)', 'ISO/IEC 42001', 'IEEE 7000'],
+    primaryFrameworks: ['EU AI Act (Reglamento 2024/1689)', 'NIST AI RMF 1.0', 'IEEE 7000'],
+  },
+  byof_custom: {
+    id: 'byof_custom',
+    name: 'Marcos Personalizados y Leyes Ingestadas (BYOF)',
+    shortDescription: 'Revisión frente a catálogos normativos personalizados, leyes locales o políticas internas de la organización',
+    defaultWeights: {
+      businessImpact: 30,
+      technicalFeasibility: 25,
+      regulatoryViability: 45,
+    },
+    focusAreas: [
+      'Políticas Corporativas de IA del Cliente',
+      'Leyes Locales Ingestadas (LFPDPPP, CNBV, LFPC)',
+      'Puntos Críticos Específicos del Negocio',
+    ],
+    regulatoryStrictness: 'Alto',
+    primaryFrameworks: ['Catálogo Personalizado BYOF', 'Regulaciones Sectoriales Específicas'],
+  },
+  // Backward compatibility aliases
+  delta_standard: {
+    id: 'delta_standard',
+    name: 'Google Cloud Estándar',
+    shortDescription: 'Marco de Adopción y Arquitectura Segura de Google Cloud (SAIF, Aislamiento y Resiliencia)',
+    defaultWeights: { businessImpact: 40, technicalFeasibility: 30, regulatoryViability: 30 },
+    focusAreas: ['Aceleración a Producción', 'Arquitectura Segura SAIF', 'Gobernanza Pragmática', 'Aislamiento Perimetral VPC-SC'],
+    regulatoryStrictness: 'Equilibrado',
+    primaryFrameworks: ['Google Cloud SAIF', 'GCP AI Adoption Framework'],
+  },
+  banking_finance: {
+    id: 'banking_finance',
+    name: 'ISO/IEC 42001 (Sistema de Gestión de IA)',
+    shortDescription: 'Sistema de Gestión de Inteligencia Artificial (Políticas, Roles, Ciclo de Vida y Evaluación de Impacto)',
+    defaultWeights: { businessImpact: 30, technicalFeasibility: 25, regulatoryViability: 45 },
+    focusAreas: ['Cláusula 6.1 Gestión de Riesgos', 'Cláusula 8.2 Ciclo de Vida Responsable', 'Cláusula 9 Evaluación de Desempeño'],
+    regulatoryStrictness: 'Alto',
+    primaryFrameworks: ['ISO/IEC 42001:2023', 'CNBV CUB'],
+  },
+  retail_ecommerce: {
+    id: 'retail_ecommerce',
+    name: 'Google Cloud Estándar',
+    shortDescription: 'Marco de Adopción y Arquitectura Segura de Google Cloud',
+    defaultWeights: { businessImpact: 40, technicalFeasibility: 30, regulatoryViability: 30 },
+    focusAreas: ['Aceleración a Producción', 'Arquitectura Segura SAIF'],
+    regulatoryStrictness: 'Equilibrado',
+    primaryFrameworks: ['Google Cloud SAIF'],
+  },
+  ciso_zerotrust: {
+    id: 'ciso_zerotrust',
+    name: 'OWASP AI-SVS & LLM Top 10 (Ciberseguridad)',
+    shortDescription: 'Ciberseguridad Ofensiva/Defensiva: Inyección de Prompts, Envenenamiento de RAG y Fuga de Datos',
+    defaultWeights: { businessImpact: 25, technicalFeasibility: 25, regulatoryViability: 50 },
+    focusAreas: ['Inyección Indirecta de Prompts (OWASP LLM01)', 'Fuga de PII (OWASP LLM02)', 'Envenenamiento de RAG (OWASP LLM03)'],
+    regulatoryStrictness: 'Crítico',
+    primaryFrameworks: ['OWASP AI-SVS v1.0', 'OWASP Top 10 for LLMs'],
   },
 };
 
 // ==========================================
-// Sample Datasets for Instant 1-Click Testing
+// Single Representative Example Dataset
 // ==========================================
 
-export const SAMPLE_DELTA_RETAIL_PROJECTS: Omit<DeltaProject, 'deltaOriginalRank' | 'aegisFinalScore' | 'aegisFinalRank' | 'rankShift' | 'riskTier' | 'implementationWave' | 'estimatedWeeksToCompliance' | 'frameworksTriggered' | 'guardrailsChecklist' | 'rationale'>[] = [
+export const SAMPLE_PRIORITIZATION_PROJECTS: Omit<DeltaProject, 'deltaOriginalRank' | 'aegisFinalScore' | 'aegisFinalRank' | 'rankShift' | 'riskTier' | 'implementationWave' | 'estimatedWeeksToCompliance' | 'frameworksTriggered' | 'guardrailsChecklist' | 'rationale' | 'criticalPoints' | 'remediationActivities' | 'googleCloudProducts'>[] = [
   {
-    id: 'RET-01',
-    name: 'Buscador Semántico de Políticas Internas y Manuales de Tienda',
-    description: 'RAG interno para colaboradores de sucursales que responde dudas sobre procedimientos de devolución, arqueo de caja y políticas operativas.',
-    businessUnit: 'Operaciones & Tiendas',
-    dataTypes: ['Documentos Públicos e Internos', 'Procedimientos Operativos'],
+    id: 'PRJ-01',
+    name: 'Buscador Semántico RAG de Políticas y Procedimientos Operativos',
+    description: 'Sistema RAG interno para colaboradores que responde consultas operativas sobre manuales, guías de atención y procedimientos corporativos.',
+    businessUnit: 'Operaciones & TI',
+    dataTypes: ['Documentos Internos', 'Manuales Operativos', 'Políticas Públicas'],
     deploymentTarget: 'Vertex AI Search + Cloud Run',
     businessImpact: 78,
     technicalFeasibility: 92,
@@ -120,23 +155,35 @@ export const SAMPLE_DELTA_RETAIL_PROJECTS: Omit<DeltaProject, 'deltaOriginalRank
     regulatoryViability: 85,
   },
   {
-    id: 'RET-02',
-    name: 'Agente de Compras y Comparativa de Proveedores en Catálogo Cerrado',
-    description: 'Automatización de RFQ y comparación de cotizaciones de insumos indirectos contra catálogo homologado de proveedores aprobados.',
-    businessUnit: 'Compras Corporativas',
-    dataTypes: ['Catálogos de Precios', 'Órdenes de Compra', 'Contratos Homologados'],
+    id: 'PRJ-02',
+    name: 'Conciliador Automatizado de Dispersiones y Facturas Fiscales',
+    description: 'Agente en tiempo real que reconcilia estados de cuenta bancarios, timbres fiscales (CFDI) y asientos contables en SAP.',
+    businessUnit: 'Finanzas & Tesorería',
+    dataTypes: ['Cuentas Bancarias', 'Timbres Fiscales', 'Saldos Contables'],
     deploymentTarget: 'Vertex AI Agent Builder + BigQuery',
     businessImpact: 84,
     technicalFeasibility: 85,
-    regulatoryComplexity: 22,
-    regulatoryViability: 78,
+    regulatoryComplexity: 25,
+    regulatoryViability: 75,
   },
   {
-    id: 'RET-03',
-    name: 'Predicción de Demanda y Reabastecimiento de Inventario',
-    description: 'Modelos predictivos para optimizar stock en Centros de Distribución (CEDIS) y prevenir mermas en artículos de alta rotación.',
+    id: 'PRJ-03',
+    name: 'Asistente Multimodal de Atención a Clientes y Resolución de Tickets',
+    description: 'Chatbot conversacional omnicanal conectado a WhatsApp y Web para responder dudas, gestionar devoluciones y canalizar tickets.',
+    businessUnit: 'Servicio al Cliente',
+    dataTypes: ['Historial de Tickets', 'Mensajes de Clientes', 'PII Básica'],
+    deploymentTarget: 'Gemini 4.0 Hydrogen + Cloud Armor + Cloud DLP',
+    businessImpact: 88,
+    technicalFeasibility: 80,
+    regulatoryComplexity: 55,
+    regulatoryViability: 45,
+  },
+  {
+    id: 'PRJ-04',
+    name: 'Predicción de Demanda y Optimización Dinámica de Stock',
+    description: 'Modelos predictivos de series de tiempo para estimar demanda por canal, reabastecimiento en almacenes y prevención de mermas.',
     businessUnit: 'Cadena de Suministro',
-    dataTypes: ['Series de Tiempo de Ventas', 'Datos Meteorológicos', 'Niveles de Stock'],
+    dataTypes: ['Series de Tiempo de Ventas', 'Niveles de Stock', 'Datos de Tráfico'],
     deploymentTarget: 'BigQuery ML + Vertex AI Forecasting',
     businessImpact: 90,
     technicalFeasibility: 76,
@@ -144,233 +191,35 @@ export const SAMPLE_DELTA_RETAIL_PROJECTS: Omit<DeltaProject, 'deltaOriginalRank
     regulatoryViability: 80,
   },
   {
-    id: 'RET-04',
-    name: 'Chatbot de Atención a Clientes y Devoluciones Omnicanal',
-    description: 'Asistente conversacional en WhatsApp y Web para seguimiento de pedidos, emisión de guías de devolución y FAQs de clientes.',
-    businessUnit: 'Servicio al Cliente',
-    dataTypes: ['Historial de Pedidos', 'Mensajes de Clientes', 'Tickets Zendesk'],
-    deploymentTarget: 'Gemini 3.8 Flash + Cloud Armor + DLP',
-    businessImpact: 88,
-    technicalFeasibility: 80,
-    regulatoryComplexity: 55,
-    regulatoryViability: 45,
+    id: 'PRJ-05',
+    name: 'Agente de Comparativa de Proveedores y Contratos Homologados',
+    description: 'Extracción automatizada de cláusulas contractuales, SLA y cotizaciones para agilizar licitaciones con catálogo de compras homologado.',
+    businessUnit: 'Compras Corporativas',
+    dataTypes: ['Contratos de Proveedores', 'Catálogos de Precios', 'Acuerdos NDA'],
+    deploymentTarget: 'Vertex AI Document AI + Gemini 4.0 Hydrogen',
+    businessImpact: 82,
+    technicalFeasibility: 82,
+    regulatoryComplexity: 35,
+    regulatoryViability: 65,
   },
   {
-    id: 'RET-05',
-    name: 'Generador Automático de Fichas de Producto para E-Commerce',
-    description: 'Generación multimodal de descripciones SEO, atributos técnicos y tags de catálogo a partir de fotografías y hojas técnicas de proveedores.',
-    businessUnit: 'E-Commerce & Marketing',
-    dataTypes: ['Fotografías de Producto', 'Especificaciones de Fabricante'],
-    deploymentTarget: 'Gemini 3.8 Flash Multimodal',
-    businessImpact: 72,
-    technicalFeasibility: 88,
-    regulatoryComplexity: 18,
-    regulatoryViability: 82,
-  },
-  {
-    id: 'RET-06',
-    name: 'Scoring Crediticio Autónomo con Análisis de Chats y Nómina',
-    description: 'Evaluación crediticia no tradicional que analiza historiales de conversación en WhatsApp y estados de cuenta para aprobar créditos al instante.',
-    businessUnit: 'Servicios Financieros Retail',
+    id: 'PRJ-06',
+    name: 'Motor de Scoring Crediticio Automatizado con Análisis de Flujos y Chats',
+    description: 'Evaluación crediticia de solvencia para pequeños negocios basada en flujos transaccionales y conversaciones previas con el cliente.',
+    businessUnit: 'Riesgos & Crédito',
     dataTypes: ['PII Altamente Sensible', 'Conversaciones Privadas', 'Datos Financieros'],
-    deploymentTarget: 'Custom LLM + Core Bancario API',
+    deploymentTarget: 'Vertex AI Custom Endpoint + Core API',
     businessImpact: 96,
-    technicalFeasibility: 70,
+    technicalFeasibility: 68,
     regulatoryComplexity: 92,
     regulatoryViability: 8,
   },
   {
-    id: 'RET-07',
-    name: 'Reconocimiento Facial de Clientes Frecuentes en Punto de Venta',
-    description: 'Cámaras de tienda que identifican al cliente al acercarse a caja para sugerir promociones personalizadas antes del pago.',
-    businessUnit: 'Innovación en Tienda',
-    dataTypes: ['Datos Biométricos Faciales', 'CCTV Streams', 'ID Cliente'],
-    deploymentTarget: 'Edge TPU + Vertex AI Vision',
-    businessImpact: 65,
-    technicalFeasibility: 60,
-    regulatoryComplexity: 95,
-    regulatoryViability: 5,
-  },
-  {
-    id: 'RET-08',
-    name: 'Optimizador Dinámico de Precios en Tienda y Web',
-    description: 'Algoritmo que recalcula precios cada 30 minutos monitoreando competidores, stock local y demanda estimada.',
-    businessUnit: 'Pricing & Comercial',
-    dataTypes: ['Precios de Competidores', 'Márgenes de Utilidad', 'Elasticidad'],
-    deploymentTarget: 'Vertex AI Custom Training + Cloud Spanner',
-    businessImpact: 82,
-    technicalFeasibility: 68,
-    regulatoryComplexity: 58,
-    regulatoryViability: 42,
-  },
-];
-
-export const SAMPLE_DELTA_BANKING_PROJECTS: Omit<DeltaProject, 'deltaOriginalRank' | 'aegisFinalScore' | 'aegisFinalRank' | 'rankShift' | 'riskTier' | 'implementationWave' | 'estimatedWeeksToCompliance' | 'frameworksTriggered' | 'guardrailsChecklist' | 'rationale'>[] = [
-  {
-    id: 'BNK-01',
-    name: 'Buscador de Normativa CNBV y Circulares Banxico para Auditoría Interna',
-    description: 'Motor de búsqueda semántica con Vertex AI Search sobre 15 años de circulares bancarias, leyes financieras y manuales de riesgo para auditores.',
-    businessUnit: 'Auditoría & Cumplimiento',
-    dataTypes: ['Leyes y Circulares Públicas', 'Políticas Internas de Cumplimiento'],
-    deploymentTarget: 'Vertex AI Search + Zero Data Retention',
-    businessImpact: 82,
-    technicalFeasibility: 94,
-    regulatoryComplexity: 12,
-    regulatoryViability: 88,
-  },
-  {
-    id: 'BNK-02',
-    name: 'Copiloto para Analistas de Crédito Hipotecario (Human-in-the-Loop)',
-    description: 'Asistente que extrae datos de avalúos, escrituras y comprobantes fiscales para armar el expediente, dejando la decisión final al ejecutivo.',
-    businessUnit: 'Crédito Hipotecario',
-    dataTypes: ['Escrituras Notariales', 'Comprobantes Fiscales SAT', 'Avalúos'],
-    deploymentTarget: 'Document AI + Gemini 3.8 Flash (VPC-SC)',
-    businessImpact: 90,
-    technicalFeasibility: 82,
-    regulatoryComplexity: 45,
-    regulatoryViability: 55,
-  },
-  {
-    id: 'BNK-03',
-    name: 'Detección de Fraude Transaccional en Tiempo Real con Grafos',
-    description: 'Análisis de redes y anomalías en transferencias SPEI para congelar operaciones sospechosas en menos de 200 milisegundos.',
-    businessUnit: 'Prevención de Fraude',
-    dataTypes: ['Transacciones SPEI', 'Grafos de Cuentas', 'IPs y Dispositivos'],
-    deploymentTarget: 'BigQuery Graph + Vertex AI Streaming',
-    businessImpact: 95,
-    technicalFeasibility: 75,
-    regulatoryComplexity: 40,
-    regulatoryViability: 60,
-  },
-  {
-    id: 'BNK-04',
-    name: 'Scoring de Microcréditos 100% Autónomo en App Móvil',
-    description: 'Aprobación o rechazo de préstamos en 60 segundos sin intervención humana, analizando patrones de uso en el teléfono celular.',
-    businessUnit: 'Banca Digital & Crédito',
-    dataTypes: ['Metadatos de Celular', 'Historial Crediticio', 'PII Financiera'],
-    deploymentTarget: 'Black-box Model en Cloud Run',
-    businessImpact: 94,
-    technicalFeasibility: 78,
-    regulatoryComplexity: 94,
-    regulatoryViability: 6,
-  },
-  {
-    id: 'BNK-05',
-    name: 'Resumen Automatizado de Estados Financieros para Banca Corporativa',
-    description: 'Generación de memorandos ejecutivos sintetizando balances generales y estados de resultados de empresas solicitantes de crédito.',
-    businessUnit: 'Banca Corporativa',
-    dataTypes: ['Estados Financieros Auditados', 'Notas a Estados Financieros'],
-    deploymentTarget: 'Gemini 3.1 Pro + Vertex AI Agent',
-    businessImpact: 80,
-    technicalFeasibility: 86,
-    regulatoryComplexity: 30,
-    regulatoryViability: 70,
-  },
-  {
-    id: 'BNK-06',
-    name: 'Onboarding Biométrico Facial con Verificación de INE/Pasaporte',
-    description: 'Validación de identidad con prueba de vida y cotejo facial biométrico contra el padrón del INE para apertura de cuentas digitales.',
-    businessUnit: 'Operaciones Digitales',
-    dataTypes: ['Biometría Facial 3D', 'Credencial de Elector INE', 'Comprobante de Domicilio'],
-    deploymentTarget: 'Vertex AI Vision + HSM Criptográfico',
-    businessImpact: 88,
-    technicalFeasibility: 65,
-    regulatoryComplexity: 90,
-    regulatoryViability: 10,
-  },
-  {
-    id: 'BNK-07',
-    name: 'Agente Conversacional Financiero de Atención a Cuentahabientes',
-    description: 'Bot transaccional que permite consultar saldos, pagar servicios y transferir fondos con autenticación previa.',
-    businessUnit: 'Banca Móvil',
-    dataTypes: ['Saldos', 'Movimientos de Cuenta', 'Tokens de Sesión'],
-    deploymentTarget: 'Gemini 3.8 Flash + Cloud Armor + IAP',
-    businessImpact: 86,
-    technicalFeasibility: 78,
-    regulatoryComplexity: 62,
-    regulatoryViability: 38,
-  },
-  {
-    id: 'BNK-08',
-    name: 'Motor de Recomendación de Fondos de Inversión y Seguros',
-    description: 'Recomendaciones hiperpersonalizadas de portafolios según perfil de riesgo del inversionista.',
-    businessUnit: 'Gestión Patrimonial (Wealth)',
-    dataTypes: ['Perfil de Riesgo Inversionista', 'Portafolios de Fondos'],
-    deploymentTarget: 'Vertex AI Recommendation Engine',
-    businessImpact: 78,
-    technicalFeasibility: 74,
-    regulatoryComplexity: 50,
-    regulatoryViability: 50,
-  },
-];
-
-export const SAMPLE_DELTA_LOGISTICS_PROJECTS: Omit<DeltaProject, 'deltaOriginalRank' | 'aegisFinalScore' | 'aegisFinalRank' | 'rankShift' | 'riskTier' | 'implementationWave' | 'estimatedWeeksToCompliance' | 'frameworksTriggered' | 'guardrailsChecklist' | 'rationale'>[] = [
-  {
-    id: 'LOG-01',
-    name: 'Ruteo Inteligente de Flotilla y Predicción de Tráfico',
-    description: 'Optimización dinámica de rutas de última milla considerando ventanas de entrega, restricciones de carga y patrones históricos de tránsito.',
-    businessUnit: 'Transporte & Flotas',
-    dataTypes: ['Telemetría GPS', 'Direcciones de Entrega', 'Datos de Tráfico'],
-    deploymentTarget: 'Google Maps Platform + Vertex AI Optimization',
-    businessImpact: 92,
-    technicalFeasibility: 88,
-    regulatoryComplexity: 15,
-    regulatoryViability: 85,
-  },
-  {
-    id: 'LOG-02',
-    name: 'Mantenimiento Predictivo de Unidades con Telemetría IoT',
-    description: 'Detección temprana de fallas mecánicas en tractocamiones analizando sensores de motor, frenos y temperatura.',
-    businessUnit: 'Mantenimiento & Flotas',
-    dataTypes: ['Sensores CAN Bus', 'Registros de Taller', 'Kilometraje'],
-    deploymentTarget: 'Cloud IoT Core + BigQuery ML',
-    businessImpact: 88,
-    technicalFeasibility: 85,
-    regulatoryComplexity: 14,
-    regulatoryViability: 86,
-  },
-  {
-    id: 'LOG-03',
-    name: 'Extracción Multimodal de Facturas y Cartas Porte (OCR GenAI)',
-    description: 'Digitalización y cotejo automático de cartas porte digitales y pedimentos aduanales para evitar retenciones de carga.',
-    businessUnit: 'Administración Aduanal',
-    dataTypes: ['Documentos PDF/TIFF', 'Sellos Digitales SAT', 'Manifiestos de Carga'],
-    deploymentTarget: 'Document AI + Gemini 3.8 Flash',
-    businessImpact: 85,
-    technicalFeasibility: 90,
-    regulatoryComplexity: 25,
-    regulatoryViability: 75,
-  },
-  {
-    id: 'LOG-04',
-    name: 'Asignación Algorítmica de Turnos y Evaluación de Operadores',
-    description: 'IA que asigna rutas nocturnas o de riesgo evaluando métricas biométricas de fatiga, descansos y puntualidad de choferes.',
-    businessUnit: 'Recursos Humanos Operativos',
-    dataTypes: ['Datos Biométricos de Fatiga', 'Calificaciones de Desempeño', 'Datos Personales Choferes'],
-    deploymentTarget: 'Cloud Run + Modelo Propietario',
-    businessImpact: 84,
-    technicalFeasibility: 65,
-    regulatoryComplexity: 88,
-    regulatoryViability: 12,
-  },
-  {
-    id: 'LOG-05',
-    name: 'Cotizador Dinámico de Fletes B2B con IA',
-    description: 'Cálculo de tarifas spot en segundos según capacidad disponible de la red, estacionalidad y costo de combustible.',
-    businessUnit: 'Ventas Corporativas B2B',
-    dataTypes: ['Histórico de Tarifas', 'Costos de Diesel', 'Ocupación de Red'],
-    deploymentTarget: 'Vertex AI Endpoint + BigQuery',
-    businessImpact: 86,
-    technicalFeasibility: 80,
-    regulatoryComplexity: 28,
-    regulatoryViability: 72,
-  },
-  {
-    id: 'LOG-06',
-    name: 'Inspección Visual de Daño en Paquetes con Cámaras de Almacén',
-    description: 'Visión artificial en bandas transportadoras para clasificar bultos rotos o sellos violados antes de la carga.',
+    id: 'PRJ-07',
+    name: 'Inspección Visual Automatizada de Calidad y Daños en Almacén',
+    description: 'Visión computacional en bandas transportadoras para clasificar bultos rotos, empaques dañados o inconsistencias de etiquetado.',
     businessUnit: 'Calidad & Almacén',
-    dataTypes: ['Video Streams de Almacén', 'Metadatos de Guía'],
+    dataTypes: ['Streams de Video en Almacén', 'Metadatos de Guía'],
     deploymentTarget: 'Edge TPU + Vertex AI Vision',
     businessImpact: 78,
     technicalFeasibility: 82,
@@ -378,30 +227,24 @@ export const SAMPLE_DELTA_LOGISTICS_PROJECTS: Omit<DeltaProject, 'deltaOriginalR
     regulatoryViability: 78,
   },
   {
-    id: 'LOG-07',
-    name: 'Auditoría Automatizada de Fracciones Arancelarias en Comercio Exterior',
-    description: 'Validación de clasificaciones arancelarias TIGIE para evitar multas aduanales en importaciones y exportaciones.',
-    businessUnit: 'Comercio Exterior',
-    dataTypes: ['Descripciones de Mercancía', 'Catálogo Arancelario TIGIE'],
-    deploymentTarget: 'Vertex AI Agent + Base de Conocimiento',
-    businessImpact: 82,
-    technicalFeasibility: 76,
-    regulatoryComplexity: 48,
-    regulatoryViability: 52,
-  },
-  {
-    id: 'LOG-08',
-    name: 'Agente Autónomo de Negociación de Fletes con Proveedores Externos',
-    description: 'Bot que chatea por correo con empresas transportistas para negociar tarifas y cerrar acuerdos contractuales en automático.',
-    businessUnit: 'Compras de Transporte',
-    dataTypes: ['Correos de Negociación', 'Presupuestos Confidenciales', 'Contratos'],
-    deploymentTarget: 'Agentic Workflow en Cloud Workflows + Gemini',
-    businessImpact: 75,
-    technicalFeasibility: 62,
-    regulatoryComplexity: 72,
-    regulatoryViability: 28,
+    id: 'PRJ-08',
+    name: 'Reconocimiento Facial de Clientes en Punto de Atención',
+    description: 'Cámaras que identifican al cliente al acercarse a ventanilla para sugerir ofertas personalizadas y verificación de identidad biométrica.',
+    businessUnit: 'Innovación & Seguridad',
+    dataTypes: ['Datos Biométricos Faciales', 'CCTV Streams', 'ID Cliente'],
+    deploymentTarget: 'Edge TPU + Vertex AI Vision + Cloud KMS',
+    businessImpact: 65,
+    technicalFeasibility: 60,
+    regulatoryComplexity: 95,
+    regulatoryViability: 5,
   },
 ];
+
+export const SAMPLE_DELTA_RETAIL_PROJECTS = SAMPLE_PRIORITIZATION_PROJECTS;
+
+export const SAMPLE_DELTA_BANKING_PROJECTS = SAMPLE_PRIORITIZATION_PROJECTS;
+
+export const SAMPLE_DELTA_LOGISTICS_PROJECTS = SAMPLE_PRIORITIZATION_PROJECTS;
 
 // ==========================================
 // Analytical Calculation Engine
@@ -443,21 +286,23 @@ export function calculateAegisPrioritization(
     let adjustedRegComplexity = p.regulatoryComplexity;
 
     // Perspective-specific rules
-    if (perspectiveId === 'banking_finance') {
+    if (perspectiveId === 'banking_finance' || perspectiveId === 'iso_42001') {
       if (p.dataTypes.some(d => /financier|crédito|bancari|sat|transacc/i.test(d))) {
         adjustedRegComplexity = Math.min(98, adjustedRegComplexity + 12);
       }
       if (/autónomo|scoring/i.test(p.name)) {
         adjustedRegComplexity = Math.min(99, adjustedRegComplexity + 15);
       }
-    } else if (perspectiveId === 'ciso_zerotrust') {
+    } else if (perspectiveId === 'ciso_zerotrust' || perspectiveId === 'owasp_aisvs') {
       if (/chatbot|atención|conversacion/i.test(p.name) || p.dataTypes.some(d => /chat|mensajes/i.test(d))) {
         adjustedRegComplexity = Math.min(98, adjustedRegComplexity + 15);
       }
     } else if (perspectiveId === 'eu_ai_act') {
-      if (/biométr|operador|desempeño|crédito autónomo/i.test(p.name)) {
+      if (/biométr|operador|desempeño|crédito autónomo|facial/i.test(p.name)) {
         adjustedRegComplexity = Math.min(99, adjustedRegComplexity + 20);
       }
+    } else if (perspectiveId === 'byof_custom') {
+      adjustedRegComplexity = Math.min(99, adjustedRegComplexity + 8);
     }
 
     const regulatoryViability = Math.max(5, Math.min(98, Math.round(100 - adjustedRegComplexity)));
@@ -519,6 +364,17 @@ export function calculateAegisPrioritization(
     // Rationale description
     const rationale = generateProjectRationale(p.deltaOriginalRank, riskTier, regulatoryViability, wave);
 
+    // Critical Points, Remediation Activities, and Google Cloud Products
+    const criticalPoints = (p as any).criticalPoints && (p as any).criticalPoints.length > 0
+      ? (p as any).criticalPoints
+      : generateDefaultCriticalPoints(p.name, p.dataTypes, riskTier);
+    const remediationActivities = (p as any).remediationActivities && (p as any).remediationActivities.length > 0
+      ? (p as any).remediationActivities
+      : generateDefaultRemediationActivities(p.name, p.dataTypes, riskTier);
+    const googleCloudProducts = (p as any).googleCloudProducts && (p as any).googleCloudProducts.length > 0
+      ? (p as any).googleCloudProducts
+      : generateDefaultGoogleCloudProducts(p.name, p.dataTypes, riskTier, p.deploymentTarget);
+
     return {
       id: p.id,
       name: p.name,
@@ -540,6 +396,9 @@ export function calculateAegisPrioritization(
       frameworksTriggered,
       guardrailsChecklist,
       rationale,
+      criticalPoints,
+      remediationActivities,
+      googleCloudProducts,
     };
   });
 
@@ -693,4 +552,74 @@ function generateProjectRationale(
     return `Proyecto estratégico de alto valor empresarial que originalmente fue priorizado como #${deltaRank} en Delta, pero requiere el stack prescriptivo de hardening de AegisAI (ZDR, DLP, HITL) para superar los controles de Ciberseguridad y Riesgos.`;
   }
   return `Proyecto con complejidad normativa severa (Riesgo ${riskTier}, Viabilidad: ${viability}%). Desplegarlo sin un sandbox regulatorio o reformas de políticas internas expone a la organización a multas regulatorias o rechazo del comité de auditoría.`;
+}
+
+function generateDefaultCriticalPoints(projectName: string, dataTypes: string[], riskTier: RiskTier): string[] {
+  const points: string[] = [];
+  if (dataTypes.some(d => /pii|privad|chat|conversac|financier|comprobante|cuenta/i.test(d))) {
+    points.push('Exposición de PII y datos confidenciales en prompts hacia modelos fundacionales.');
+    points.push('Riesgo de persistencia o re-entrenamiento no autorizado con datos sensibles corporativos.');
+  }
+  if (/autónomo|scoring|crédito|evaluación|contrat/i.test(projectName)) {
+    points.push('Ausencia de supervisión humana (Human-in-the-Loop) en decisiones de impacto legal o crediticio.');
+    points.push('Opacidad algorítmica y falta de explicabilidad en denegaciones de servicio.');
+  }
+  if (/biométr|facial|rostro|cctv/i.test(projectName) || dataTypes.some(d => /biomét/i.test(d))) {
+    points.push('Tratamiento de datos biométricos sin consentimiento expreso por escrito e informado.');
+    points.push('Riesgo de identificación indebida y almacenamiento no cifrado de patrones faciales.');
+  }
+  if (/buscador|rag|agente|asistente|chatbot|compras/i.test(projectName)) {
+    points.push('Vulnerabilidad ante inyección indirecta de prompts en documentos y alucinaciones en respuestas al usuario.');
+  }
+  if (points.length === 0) {
+    points.push('Falta de trazabilidad y bitácoras inmutables de auditoría para inferencias de IA en producción.');
+    points.push('Inconsistencias en el control de acceso basado en roles (RBAC) a nivel de servicio de IA.');
+  }
+  return points.slice(0, 3);
+}
+
+function generateDefaultRemediationActivities(projectName: string, dataTypes: string[], riskTier: RiskTier): string[] {
+  const acts: string[] = [];
+  if (dataTypes.some(d => /pii|privad|chat|conversac|financier|cuenta/i.test(d))) {
+    acts.push('Implementar sanitización e inspección automática previa con reglas de desidentificación de datos sensibles.');
+    acts.push('Activar cláusulas de Zero Data Retention en el tenant empresarial del proveedor de IA.');
+  }
+  if (/autónomo|scoring|crédito|evaluación|contrat/i.test(projectName)) {
+    acts.push('Diseñar flujo de revisión humana obligatoria (HITL) para casos límite o denegaciones automáticas.');
+    acts.push('Incorporar módulos de explicabilidad de características (Feature Attribution) en cada dictamen.');
+  }
+  if (/biométr|facial|rostro|cctv/i.test(projectName) || dataTypes.some(d => /biomét/i.test(d))) {
+    acts.push('Desarrollar mecanismo de consentimiento explícito y tokenización irreversible de plantillas biométricas.');
+  }
+  if (/buscador|rag|agente|asistente|chatbot|compras/i.test(projectName)) {
+    acts.push('Configurar filtros de seguridad de contenido, grounding checks y delimitación estricta de contexto.');
+  }
+  if (acts.length === 0) {
+    acts.push('Establecer pipeline de telemetría y auditoría inmutable de inferencias con retención garantizada.');
+    acts.push('Configurar políticas de perímetro de red y cifrado con llaves gestionadas por el cliente.');
+  }
+  return acts.slice(0, 3);
+}
+
+function generateDefaultGoogleCloudProducts(projectName: string, dataTypes: string[], riskTier: RiskTier, deploymentTarget: string): string[] {
+  const products: string[] = [];
+  if (dataTypes.some(d => /pii|privad|chat|conversac|financier|cuenta/i.test(d))) {
+    products.push('Cloud Sensitive Data Protection (DLP)');
+    products.push('Vertex AI Model Armor');
+  }
+  if (/autónomo|scoring|crédito|evaluación/i.test(projectName)) {
+    products.push('Vertex AI Explainable AI');
+    products.push('Cloud Workflows (Orquestación HITL)');
+  }
+  if (/biométr|facial|rostro|cctv/i.test(projectName) || dataTypes.some(d => /biomét/i.test(d))) {
+    products.push('Cloud KMS (CMEK con HSM)');
+    products.push('Cloud Storage con Bucket Lock');
+  }
+  if (/buscador|rag|agente|asistente|chatbot/i.test(projectName)) {
+    products.push('Vertex AI Search & Grounding Guardrails');
+    products.push('Cloud Armor (WAF & DDoS)');
+  }
+  products.push('VPC Service Controls');
+  products.push('Cloud Logging & BigQuery Audit Trail');
+  return Array.from(new Set(products)).slice(0, 4);
 }

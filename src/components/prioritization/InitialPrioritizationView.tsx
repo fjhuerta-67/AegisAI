@@ -1,17 +1,17 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   AnalyticalPerspectiveId,
   DeltaProject,
   RawDeltaProject,
   DeltaPrioritizationResult,
+  CustomFramework,
 } from '../../types';
 import {
   ANALYTICAL_PERSPECTIVES,
-  SAMPLE_DELTA_RETAIL_PROJECTS,
-  SAMPLE_DELTA_BANKING_PROJECTS,
-  SAMPLE_DELTA_LOGISTICS_PROJECTS,
+  SAMPLE_PRIORITIZATION_PROJECTS,
   calculateAegisPrioritization,
 } from '../../lib/deltaPrioritizerEngine';
+import { getAuthHeaders } from '../../lib/firebase';
 import { Prioritization3DPlot } from './Prioritization3DPlot';
 import { Delta2DMatrix } from './Delta2DMatrix';
 import { PrioritizationRoadmapView } from './PrioritizationRoadmapView';
@@ -61,23 +61,53 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
   // Active Tab View (Pills Metálicas Modernas)
   const [activeTab, setActiveTab] = useState<PrioritizationTabType>('3D_SPACE');
 
-  // Current Perspective
+  // Current Perspective (renamed to Google Cloud Estándar by default)
   const [selectedPerspectiveId, setSelectedPerspectiveId] =
-    useState<AnalyticalPerspectiveId>('delta_standard');
+    useState<AnalyticalPerspectiveId>('gcp_standard');
 
-  // Active raw projects list (defaults to Retail)
-  const [activeProjectsList, setActiveProjectsList] = useState<RawDeltaProject[]>(SAMPLE_DELTA_RETAIL_PROJECTS);
-  const [activeDatasetName, setActiveDatasetName] = useState('Retail & Omnicanal');
+  // Active raw projects list (defaults to the single representative 8-initiative portfolio)
+  const [activeProjectsList, setActiveProjectsList] = useState<RawDeltaProject[]>(SAMPLE_PRIORITIZATION_PROJECTS);
+  const [activeDatasetName, setActiveDatasetName] = useState('Portafolio Empresarial IA (8 Iniciativas)');
 
-  // Sensitivity Sliders State (defaults match perspective)
+  // Sensitivity Sliders State (defaults match Google Cloud Estándar)
   const [weights, setWeights] = useState({
-    businessImpact: ANALYTICAL_PERSPECTIVES.delta_standard.defaultWeights.businessImpact,
-    technicalFeasibility: ANALYTICAL_PERSPECTIVES.delta_standard.defaultWeights.technicalFeasibility,
-    regulatoryViability: ANALYTICAL_PERSPECTIVES.delta_standard.defaultWeights.regulatoryViability,
+    businessImpact: ANALYTICAL_PERSPECTIVES.gcp_standard.defaultWeights.businessImpact,
+    technicalFeasibility: ANALYTICAL_PERSPECTIVES.gcp_standard.defaultWeights.technicalFeasibility,
+    regulatoryViability: ANALYTICAL_PERSPECTIVES.gcp_standard.defaultWeights.regulatoryViability,
   });
 
   // Selected project for detail inspection drawer
   const [inspectedProject, setInspectedProject] = useState<DeltaProject | null>(null);
+
+  // Dynamic BYOF Custom Frameworks & Normative Review Selector
+  const [customFrameworks, setCustomFrameworks] = useState<CustomFramework[]>([]);
+  const [selectedReviewId, setSelectedReviewId] = useState<string>('gcp_standard');
+  const [selectedReviewName, setSelectedReviewName] = useState<string>('Google Cloud Estándar');
+  const [isReviewMenuOpen, setIsReviewMenuOpen] = useState(false);
+
+  // Gemini 4.0 Hydrogen Analysis Execution State
+  const [isAnalyzingGemini, setIsAnalyzingGemini] = useState(false);
+  const [analysisStep, setAnalysisStep] = useState(0);
+  const [analysisStepMessage, setAnalysisStepMessage] = useState('');
+  const [analysisSuccess, setAnalysisSuccess] = useState<string | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+
+  // Fetch BYOF frameworks on mount
+  useEffect(() => {
+    const fetchFrameworks = async () => {
+      try {
+        const headers = await getAuthHeaders();
+        const res = await fetch('/api/frameworks', { headers });
+        if (res.ok) {
+          const list: CustomFramework[] = await res.json();
+          setCustomFrameworks(list);
+        }
+      } catch (err) {
+        console.warn('Could not fetch custom frameworks for prioritization:', err);
+      }
+    };
+    fetchFrameworks();
+  }, []);
 
   // Filter & Search in table
   const [searchQuery, setSearchQuery] = useState('');
@@ -111,7 +141,17 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
   const handlePerspectiveChange = (id: AnalyticalPerspectiveId) => {
     setSelectedPerspectiveId(id);
     const pConfig = ANALYTICAL_PERSPECTIVES[id];
-    setWeights(pConfig.defaultWeights);
+    if (pConfig) {
+      setWeights(pConfig.defaultWeights);
+    }
+  };
+
+  // Handle selecting a normative review (Standard or BYOF)
+  const handleSelectReview = (id: string, name: string, perspectiveKey: AnalyticalPerspectiveId) => {
+    setSelectedReviewId(id);
+    setSelectedReviewName(name);
+    handlePerspectiveChange(perspectiveKey);
+    setIsReviewMenuOpen(false);
   };
 
   // Quick preset weight buttons
@@ -128,11 +168,90 @@ export const InitialPrioritizationView: React.FC<InitialPrioritizationViewProps>
     }
   };
 
-  // Preloaded dataset loaders
-  const loadDataset = (name: string, dataset: typeof SAMPLE_DELTA_RETAIL_PROJECTS) => {
-    setActiveDatasetName(name);
-    setActiveProjectsList(dataset);
+  // Single sample loader (User Requirement 1)
+  const loadSingleSample = () => {
+    setActiveDatasetName('Portafolio Empresarial IA (8 Iniciativas)');
+    setActiveProjectsList(SAMPLE_PRIORITIZATION_PROJECTS);
     setInspectedProject(null);
+    setAnalysisSuccess(null);
+    setAnalysisError(null);
+  };
+
+  // Run AI analysis with Gemini 4.0 Hydrogen (User Requirements 2, 3, 5, 7)
+  const runGeminiAnalysis = async () => {
+    setIsAnalyzingGemini(true);
+    setAnalysisError(null);
+    setAnalysisSuccess(null);
+    setAnalysisStep(1);
+    setAnalysisStepMessage('Conectando con Gemini 4.0 Hydrogen...');
+
+    const startTime = Date.now();
+
+    const t2 = setTimeout(() => {
+      setAnalysisStep(2);
+      setAnalysisStepMessage(`Analizando ${activeProjectsList.length} iniciativas frente a "${selectedReviewName}"...`);
+    }, 800);
+
+    const t3 = setTimeout(() => {
+      setAnalysisStep(3);
+      setAnalysisStepMessage('Sintetizando puntos críticos de control y generalidades de riesgo normativo...');
+    }, 1800);
+
+    const t4 = setTimeout(() => {
+      setAnalysisStep(4);
+      setAnalysisStepMessage('Determinando actividades de remediación y productos Google Cloud mitigadores...');
+    }, 2800);
+
+    try {
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+      const res = await fetch('/api/prioritization/analyze', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          projects: activeProjectsList,
+          frameworkId: selectedReviewId,
+          frameworkName: selectedReviewName,
+        }),
+      });
+
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Error ${res.status}: Falló el análisis de priorización con Gemini`);
+      }
+
+      const data = await res.json();
+
+      // Ensure cognitive stages are clearly visible for user confidence (at least 3 seconds)
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 3000) {
+        setAnalysisStep(4);
+        setAnalysisStepMessage('Recalibrando score 3D y asignación de olas...');
+        await new Promise((resolve) => setTimeout(resolve, 3000 - elapsed));
+      }
+
+      if (data.analyzedProjects && Array.isArray(data.analyzedProjects)) {
+        setActiveProjectsList(data.analyzedProjects);
+        setAnalysisSuccess(
+          `Revisión normativa completada exitosamente con Gemini 4.0 Hydrogen bajo "${selectedReviewName}". Se recalibraron ${data.analyzedProjects.length} iniciativas con puntos críticos, actividades requeridas y productos Google Cloud mitigadores.`
+        );
+      } else {
+        throw new Error('Respuesta inválida del servidor');
+      }
+    } catch (err: any) {
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
+      console.error('Error in runGeminiAnalysis:', err);
+      setAnalysisError(err.message || 'Error al conectar con Gemini 4.0 Hydrogen');
+    } finally {
+      setIsAnalyzingGemini(false);
+      setAnalysisStep(0);
+      setAnalysisStepMessage('');
+    }
   };
 
   // Filtered projects for table
@@ -455,51 +574,175 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
       {/* 1. Official DivisionHeader */}
       <DivisionHeader
         title={t('Priorización Inicial')}
-        subtitle="Evaluación multidimensional pre-auditoría: cruce de impacto de negocio, factibilidad técnica y viabilidad normativa (ISO/IEC 42001 & OWASP AI-SVS)."
+        subtitle="Evaluación multidimensional pre-auditoría: cruce de impacto de negocio, factibilidad técnica y viabilidad normativa (Google Cloud Estándar, ISO/IEC 42001, OWASP & BYOF)."
         badge={
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#1A73E8] border border-blue-200 shadow-2xs">
-            <Cloud size={12} className="text-[#1A73E8]" /> Google Cloud Delta 3D
+            <Cloud size={12} className="text-[#1A73E8]" /> Google Cloud Estándar 3D
           </span>
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {/* Dataset Loader Dropdown */}
-            <div className="relative group">
-              <Button
-                variant="secondary"
-                className="cursor-pointer font-bold px-3 py-2 text-xs border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-all rounded-xl shadow-2xs flex items-center gap-1.5"
+            {/* Normative Review Menu (Catálogos AI + BYOF) */}
+            <div className="relative">
+              <button
+                onClick={() => setIsReviewMenuOpen(!isReviewMenuOpen)}
+                className="cursor-pointer font-bold px-3 py-2 text-xs border border-blue-200 text-blue-900 bg-blue-50/70 hover:bg-blue-100 transition-all rounded-xl shadow-2xs flex items-center gap-1.5"
+                title="Seleccionar catálogo o marco normativo para la revisión"
               >
-                <Layers className="w-3.5 h-3.5 text-[#1A73E8]" />
-                <span>Taller: <strong>{activeDatasetName}</strong></span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 rotate-90" />
-              </Button>
-              <div className="absolute right-0 mt-1.5 w-64 rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-40 hidden group-hover:block animate-in fade-in slide-in-from-top-1">
-                <div className="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
-                  Cargar Taller Delta Demo
+                <ShieldCheck className="w-3.5 h-3.5 text-[#1A73E8]" />
+                <span>Revisión: <strong>{selectedReviewName}</strong></span>
+                <ChevronRight className={`w-3.5 h-3.5 text-blue-500 transition-transform ${isReviewMenuOpen ? '-rotate-90' : 'rotate-90'}`} />
+              </button>
+
+              {isReviewMenuOpen && (
+                <div className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-80 rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1">
+                  <div className="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 flex items-center justify-between">
+                    <span>Catálogos AI & Normativas</span>
+                    <span className="text-[10px] text-blue-600 font-mono">Generalidades</span>
+                  </div>
+
+                  <div className="py-1">
+                    <div className="px-3.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Estándares Globales de IA
+                    </div>
+                    <button
+                      onClick={() => handleSelectReview('gcp_standard', 'Google Cloud Estándar', 'gcp_standard')}
+                      className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                        selectedReviewId === 'gcp_standard' ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <Cloud className="w-3.5 h-3.5 text-[#1A73E8]" />
+                          <span>Google Cloud Estándar</span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">Arquitectura y seguridad de referencia</div>
+                      </div>
+                      {selectedReviewId === 'gcp_standard' && <Check className="w-3.5 h-3.5 text-[#1A73E8]" />}
+                    </button>
+
+                    <button
+                      onClick={() => handleSelectReview('iso_42001', 'ISO/IEC 42001', 'iso_42001')}
+                      className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                        selectedReviewId === 'iso_42001' ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+                          <span>ISO/IEC 42001 (AIMS)</span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">Gestión integral de IA responsable</div>
+                      </div>
+                      {selectedReviewId === 'iso_42001' && <Check className="w-3.5 h-3.5 text-[#1A73E8]" />}
+                    </button>
+
+                    <button
+                      onClick={() => handleSelectReview('owasp_aisvs', 'OWASP AI-SVS', 'owasp_aisvs')}
+                      className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                        selectedReviewId === 'owasp_aisvs' ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <ShieldCheck className="w-3.5 h-3.5 text-rose-600" />
+                          <span>OWASP AI-SVS & LLM Top 10</span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">Seguridad contra ataques y vulnerabilidades</div>
+                      </div>
+                      {selectedReviewId === 'owasp_aisvs' && <Check className="w-3.5 h-3.5 text-[#1A73E8]" />}
+                    </button>
+
+                    <button
+                      onClick={() => handleSelectReview('eu_ai_act', 'EU AI Act', 'eu_ai_act')}
+                      className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                        selectedReviewId === 'eu_ai_act' ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <Award className="w-3.5 h-3.5 text-amber-600" />
+                          <span>EU AI Act</span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">Clasificación de riesgo y requisitos de alto riesgo</div>
+                      </div>
+                      {selectedReviewId === 'eu_ai_act' && <Check className="w-3.5 h-3.5 text-[#1A73E8]" />}
+                    </button>
+                  </div>
+
+                  {/* BYOF Frameworks */}
+                  <div className="pt-2 border-t border-slate-100">
+                    <div className="px-3.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                      <span>Marcos Personalizados (BYOF)</span>
+                      <span className="text-slate-500">{customFrameworks.length} disponibles</span>
+                    </div>
+                    {customFrameworks.length === 0 ? (
+                      <div className="px-3.5 py-2 text-[11px] text-slate-500 italic">
+                        No hay marcos BYOF ingestados aún (puedes crearlos en Catálogos).
+                      </div>
+                    ) : (
+                      customFrameworks.map((fw) => {
+                        const isSelected = selectedReviewId === fw.id;
+                        return (
+                          <button
+                            key={fw.id}
+                            onClick={() => handleSelectReview(fw.id, fw.name, 'byof_custom')}
+                            className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                              isSelected ? 'bg-blue-50 text-[#1A73E8] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <div className="truncate pr-2">
+                              <div className="flex items-center gap-1.5">
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                  {fw.shortCode || 'BYOF'}
+                                </span>
+                                <span className="truncate">{fw.name}</span>
+                              </div>
+                              <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                                {fw.jurisdiction || 'Personalizado'}
+                              </div>
+                            </div>
+                            {isSelected && <Check className="w-3.5 h-3.5 text-[#1A73E8] shrink-0" />}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
-                <button
-                  onClick={() => loadDataset('Retail & Omnicanal', SAMPLE_DELTA_RETAIL_PROJECTS)}
-                  className="w-full text-left px-3.5 py-2.5 text-xs text-slate-700 hover:bg-blue-50/60 hover:text-[#1A73E8] flex items-center justify-between transition-colors cursor-pointer"
-                >
-                  <span className="font-medium">🛒 Retail & Omnicanal</span>
-                  <span className="text-[10px] text-slate-400">8 casos</span>
-                </button>
-                <button
-                  onClick={() => loadDataset('Banca & Finanzas CNBV', SAMPLE_DELTA_BANKING_PROJECTS)}
-                  className="w-full text-left px-3.5 py-2.5 text-xs text-slate-700 hover:bg-blue-50/60 hover:text-[#1A73E8] flex items-center justify-between transition-colors cursor-pointer"
-                >
-                  <span className="font-medium">🏦 Banca & Finanzas (CNBV)</span>
-                  <span className="text-[10px] text-slate-400">8 casos</span>
-                </button>
-                <button
-                  onClick={() => loadDataset('Cadena de Suministro', SAMPLE_DELTA_LOGISTICS_PROJECTS)}
-                  className="w-full text-left px-3.5 py-2.5 text-xs text-slate-700 hover:bg-blue-50/60 hover:text-[#1A73E8] flex items-center justify-between transition-colors cursor-pointer"
-                >
-                  <span className="font-medium">🚚 Cadena de Suministro</span>
-                  <span className="text-[10px] text-slate-400">8 casos</span>
-                </button>
-              </div>
+              )}
             </div>
+
+            {/* Single Sample Portfolio Button (User Requirement 1) */}
+            <Button
+              variant="outline"
+              onClick={loadSingleSample}
+              className="cursor-pointer font-bold px-3 py-2 text-xs border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-all rounded-xl shadow-2xs flex items-center gap-1.5"
+              title="Cargar el conjunto representativo de 8 iniciativas de IA"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#1A73E8]" />
+              <span>Ejemplo de Portafolio IA (8 Casos)</span>
+            </Button>
+
+            {/* Run Gemini 4.0 Hydrogen Analysis Button (User Requirement 2, 5, 7) */}
+            <Button
+              variant="primary"
+              onClick={runGeminiAnalysis}
+              disabled={isAnalyzingGemini}
+              className="cursor-pointer font-bold px-3.5 py-2 text-xs bg-[#1A73E8] hover:bg-blue-600 text-white rounded-xl shadow-xs flex items-center gap-1.5 transition-all disabled:opacity-50"
+              title="Ejecutar análisis de puntos críticos y remediaciones con Gemini 4.0 Hydrogen"
+            >
+              {isAnalyzingGemini ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                  <span>Analizando con Gemini 4.0...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
+                  <span>Revisar con Gemini 4.0 Hydrogen</span>
+                </>
+              )}
+            </Button>
 
             {/* Upload Projects Button */}
             <Button
@@ -534,6 +777,64 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
           </div>
         }
       />
+
+      {/* Cognitive Progress Banner for Gemini 4.0 Hydrogen Analysis */}
+      {isAnalyzingGemini && (
+        <div className="p-4 rounded-2xl bg-blue-50/90 border border-blue-200/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 animate-pulse">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-[#1A73E8] text-white shrink-0">
+              <Loader2 className="w-5 h-5 animate-spin" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-sm text-slate-900">
+                  Ejecutando Revisión Normativa con Gemini 4.0 Hydrogen
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                  Fase {analysisStep} de 4
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 mt-0.5">{analysisStepMessage}</p>
+            </div>
+          </div>
+          <div className="text-xs font-mono font-semibold text-blue-700 bg-white px-3 py-1.5 rounded-xl border border-blue-200 shrink-0 flex items-center gap-1.5 shadow-2xs">
+            <Sparkles className="w-3.5 h-3.5 text-yellow-500" />
+            <span>Modelo: <strong>gemini-4.0-hydrogen</strong></span>
+          </div>
+        </div>
+      )}
+
+      {/* Success Notification Banner */}
+      {analysisSuccess && (
+        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs text-emerald-800 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{analysisSuccess}</span>
+          </div>
+          <button
+            onClick={() => setAnalysisSuccess(null)}
+            className="text-emerald-600 hover:text-emerald-900 font-bold p-1 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Error Notification Banner */}
+      {analysisError && (
+        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3 text-xs text-rose-800 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{analysisError}</span>
+          </div>
+          <button
+            onClick={() => setAnalysisError(null)}
+            className="text-rose-600 hover:text-rose-900 font-bold p-1 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Institutional Banner: Declaración de Principios de Priorización */}
       <div className="p-4.5 bg-gradient-to-r from-slate-50 via-blue-50/40 to-slate-50 border border-slate-200/90 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
@@ -1091,14 +1392,32 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
                       #{proj.deltaOriginalRank}
                     </td>
 
-                    {/* Project Name & Unit */}
-                    <td className="py-3.5 px-4 max-w-xs">
+                    {/* Project Name, Unit & Mitigating Cloud Products */}
+                    <td className="py-3.5 px-4 max-w-sm">
                       <div className="font-bold text-slate-900 text-sm line-clamp-1">{proj.name}</div>
                       <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500">
                         <span className="font-mono text-[#1A73E8] font-semibold">{proj.id}</span>
                         <span>•</span>
                         <span>{proj.businessUnit}</span>
                       </div>
+                      {proj.googleCloudProducts && proj.googleCloudProducts.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {proj.googleCloudProducts.slice(0, 2).map((gcp, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-[#1A73E8] border border-blue-100"
+                            >
+                              <Cloud className="w-2.5 h-2.5" />
+                              {gcp}
+                            </span>
+                          ))}
+                          {proj.googleCloudProducts.length > 2 && (
+                            <span className="text-[10px] text-slate-400 self-center">
+                              +{proj.googleCloudProducts.length - 2}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </td>
 
                     {/* X: Business Impact */}
@@ -1277,6 +1596,72 @@ Datos: Historial de transacciones, buró de crédito, PII de apoderados.`;
                   </span>
                 </div>
               </div>
+
+              {/* 🚨 Puntos Críticos Normativos (Generalidades de Riesgo - User Requirement 2) */}
+              {inspectedProject.criticalPoints && inspectedProject.criticalPoints.length > 0 && (
+                <div className="p-4 rounded-2xl bg-rose-50/60 border border-rose-200/80 space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-rose-800 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-600" />
+                    Puntos Críticos Normativos (Generalidades de Riesgo)
+                  </h4>
+                  <p className="text-[11px] text-slate-600">
+                    Enfoque en los factores de mayor exposición y bloqueos normativos potenciales (sin desglose innecesario punto por punto).
+                  </p>
+                  <div className="space-y-1.5 pt-1">
+                    {inspectedProject.criticalPoints.map((cp, idx) => (
+                      <div key={idx} className="flex items-start gap-2 text-xs text-rose-900 bg-white/90 p-2.5 rounded-xl border border-rose-100 shadow-2xs">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0" />
+                        <span className="leading-relaxed">{cp}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 📋 Actividades a Realizarse (Remediación - User Requirement 3) */}
+              {inspectedProject.remediationActivities && inspectedProject.remediationActivities.length > 0 && (
+                <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800 flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 text-amber-600" />
+                    Actividades a Realizarse para Subsanar Deficiencias
+                  </h4>
+                  <p className="text-[11px] text-slate-600">
+                    Plan de trabajo prescriptivo para mitigar riesgos antes del despliegue productivo.
+                  </p>
+                  <div className="space-y-1.5 pt-1">
+                    {inspectedProject.remediationActivities.map((act, idx) => (
+                      <div key={idx} className="flex items-start gap-2 text-xs text-slate-800 bg-white/90 p-2.5 rounded-xl border border-amber-100 shadow-2xs">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
+                        <span className="leading-relaxed">{act}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ☁️ Productos Google Cloud Mitigadores (User Requirement 3) */}
+              {inspectedProject.googleCloudProducts && inspectedProject.googleCloudProducts.length > 0 && (
+                <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-blue-800 flex items-center gap-2">
+                    <Cloud className="w-4 h-4 text-[#1A73E8]" />
+                    Productos Google Cloud Mitigadores (Defensa Tecnológica)
+                  </h4>
+                  <p className="text-[11px] text-slate-600">
+                    Servicios nativos de Google Cloud recomendados para subsanar los puntos críticos y acelerar el cumplimiento.
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {inspectedProject.googleCloudProducts.map((prod, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-xs font-bold text-blue-900 shadow-2xs"
+                      >
+                        <Cloud className="w-3.5 h-3.5 text-[#1A73E8]" />
+                        {prod}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Prescriptive Guardrails Checklist (Puntos Súper Precisos a Cuidar) */}
               <div className="space-y-3">

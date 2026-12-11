@@ -288,11 +288,15 @@ export interface GCPScanRequest {
 // ==========================================
 
 export type AnalyticalPerspectiveId = 
-  | 'delta_standard'
-  | 'banking_finance'
-  | 'retail_ecommerce'
-  | 'ciso_zerotrust'
-  | 'eu_ai_act';
+  | 'gcp_standard'     // Google Cloud Estándar
+  | 'iso_42001'        // ISO/IEC 42001 (Sistema de Gestión de IA)
+  | 'owasp_aisvs'      // OWASP AI-SVS / LLM Top 10 (Ciberseguridad)
+  | 'eu_ai_act'        // EU AI Act / Regulaciones Internacionales
+  | 'byof_custom'      // Marcos Personalizados y Leyes Ingestadas (BYOF)
+  | 'delta_standard'   // Alias compatible con GCP Estándar
+  | 'banking_finance'  // Alias
+  | 'retail_ecommerce' // Alias
+  | 'ciso_zerotrust';  // Alias
 
 export interface PerspectiveConfig {
   id: AnalyticalPerspectiveId;
@@ -306,6 +310,7 @@ export interface PerspectiveConfig {
   focusAreas: string[];
   regulatoryStrictness: 'Equilibrado' | 'Alto' | 'Extremo' | 'Crítico';
   primaryFrameworks: string[];
+  customFrameworkId?: string;
 }
 
 export type RiskTier = 'BAJO' | 'MEDIO' | 'ALTO' | 'CRÍTICO';
@@ -339,7 +344,7 @@ export interface DeltaProject {
   regulatoryViability: number;   // Z: Viabilidad Normativa = 100 - regulatoryComplexity (0 a 100)
 
   // Computed Analytical Outputs
-  deltaOriginalRank: number;     // Posición original del cliente en el taller Delta (#1, #2...)
+  deltaOriginalRank: number;     // Posición original del cliente en el portafolio (#1, #2...)
   aegisFinalScore: number;       // Score balanceado 3D (0 a 100)
   aegisFinalRank: number;        // Nueva posición calculada por AegisAI
   rankShift: number;             // Desplazamiento (deltaOriginalRank - aegisFinalRank: >0 sube, <0 baja)
@@ -350,6 +355,11 @@ export interface DeltaProject {
   frameworksTriggered: string[];
   guardrailsChecklist: GuardrailChecklistItem[];
   rationale: string;
+
+  // Puntos Críticos, Actividades a Realizarse y Productos Google Cloud (Directivas 2 y 3)
+  criticalPoints?: string[];          // Puntos críticos y generalidades de la norma
+  remediationActivities?: string[];   // Actividades específicas a realizarse
+  googleCloudProducts?: string[];     // Productos Google Cloud que subsanan la deficiencia
 }
 
 export type RawDeltaProject = Omit<
@@ -364,6 +374,9 @@ export type RawDeltaProject = Omit<
   | 'frameworksTriggered'
   | 'guardrailsChecklist'
   | 'rationale'
+  | 'criticalPoints'
+  | 'remediationActivities'
+  | 'googleCloudProducts'
 >;
 
 export interface DeltaPrioritizationResult {

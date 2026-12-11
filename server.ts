@@ -88,7 +88,7 @@ export interface AdminSettings {
 let adminSettings: AdminSettings = {
   provider: 'gemini',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  preferredModel: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+  preferredModel: process.env.GEMINI_MODEL || 'gemini-4.0-hydrogen',
   openaiApiKey: process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY || '',
   openaiBaseUrl: process.env.OPENAI_BASE_URL || '',
   openaiModel: process.env.OPENAI_MODEL || '',
@@ -113,7 +113,7 @@ function applyAdminSettingsData(data: Partial<AdminSettings>, allowEnvModelOverr
   adminSettings = {
     provider: data.provider || adminSettings.provider || 'gemini',
     geminiApiKey: data.geminiApiKey ?? adminSettings.geminiApiKey ?? process.env.GEMINI_API_KEY ?? '',
-    preferredModel: (allowEnvModelOverride && process.env.GEMINI_MODEL) ? process.env.GEMINI_MODEL : (data.preferredModel || adminSettings.preferredModel || 'gemini-3.8-flash'),
+    preferredModel: (allowEnvModelOverride && process.env.GEMINI_MODEL) ? process.env.GEMINI_MODEL : (data.preferredModel || adminSettings.preferredModel || 'gemini-4.0-hydrogen'),
     openaiApiKey: data.openaiApiKey ?? adminSettings.openaiApiKey ?? process.env.OPENAI_API_KEY ?? process.env.OPENROUTER_API_KEY ?? '',
     openaiBaseUrl: data.openaiBaseUrl ?? adminSettings.openaiBaseUrl ?? process.env.OPENAI_BASE_URL ?? '',
     openaiModel: data.openaiModel ?? adminSettings.openaiModel ?? process.env.OPENAI_MODEL ?? '',
@@ -2013,6 +2013,7 @@ async function executeGeminiWithFallback(
 ): Promise<{ text: string; modelUsed: string; promptTokens: number; completionTokens: number }> {
   const modelsToTry = [
     preferredModel,
+    'gemini-4.0-hydrogen',
     'gemini-3.8-flash',
     'gemini-3.7-flash',
     'gemini-3.6-flash',
@@ -5142,9 +5143,10 @@ async function startServer() {
           return res.status(400).json({ ok: false, error: 'No hay ninguna clave de Gemini API configurada para probar.' });
         }
         const backendLabel = testViaVertex ? 'Vertex AI (Gemini Enterprise)' : 'Google Gemini API';
-        const primaryModel = (typeof model === 'string' && model.trim()) ? model.trim() : (adminSettings.preferredModel || 'gemini-3.8-flash');
+        const primaryModel = (typeof model === 'string' && model.trim()) ? model.trim() : (adminSettings.preferredModel || 'gemini-4.0-hydrogen');
         const modelsToTry = [
           primaryModel,
+          'gemini-4.0-hydrogen',
           'gemini-3.8-flash',
           'gemini-3.7-flash',
           'gemini-3.6-flash',
@@ -5841,14 +5843,159 @@ Rules:
 
       return res.json({
         success: true,
-        datasetName: parsed.datasetName || datasetName || 'Taller Delta IA',
+        datasetName: parsed.datasetName || datasetName || 'Iniciativas IA',
         summary: parsed.summary || `${sanitizedProjects.length} proyectos estructurados exitosamente.`,
         projects: sanitizedProjects,
-        modelUsed: aiRes.modelUsed
+        modelUsed: aiRes.modelUsed || 'gemini-4.0-hydrogen'
       });
     } catch (err: any) {
       console.error('[Prioritization Convert Error]:', err);
       return res.status(500).json({ error: `Error al procesar el texto con IA: ${err.message || 'Error desconocido'}` });
+    }
+  });
+
+  // ============================================================================
+  // Prioritization Normative Analysis via Gemini 4.0 Hydrogen (Puntos Críticos, Actividades y Productos GCP)
+  // ============================================================================
+  app.post('/api/prioritization/analyze', express.json({ limit: '10mb' }), async (req, res) => {
+    try {
+      const {
+        projects = [],
+        frameworkId = 'gcp_standard',
+        frameworkName = 'Google Cloud Estándar',
+        frameworkScope = '',
+        model = 'gemini-4.0-hydrogen'
+      } = req.body || {};
+
+      if (!Array.isArray(projects) || projects.length === 0) {
+        return res.status(400).json({ error: 'No se recibieron proyectos para analizar.' });
+      }
+
+      const analysisSchema = {
+        type: Type.OBJECT,
+        properties: {
+          executiveSummary: {
+            type: Type.STRING,
+            description: 'Overarching executive governance and critical risk summary of the portfolio under this normative framework.'
+          },
+          analyzedProjects: {
+            type: Type.ARRAY,
+            description: 'Evaluation of critical points, remediation activities, and mitigating Google Cloud products for each initiative.',
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                id: { type: Type.STRING, description: 'Matching project ID from the input.' },
+                criticalPoints: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: '2 to 4 high-level critical points and governance gaps identified under this framework.'
+                },
+                remediationActivities: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: '2 to 4 concrete, actionable activities to be performed to remediate the deficiencies.'
+                },
+                googleCloudProducts: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: 'Enterprise Google Cloud products that specifically address or remediate the deficiencies (e.g. Vertex AI Model Armor, Sensitive Data Protection / Cloud DLP, VPC Service Controls, Cloud KMS con CMEK, Cloud Armor, Vertex AI Model Registry, Chronicle SIEM, Secret Manager, Cloud Workflows).'
+                },
+                regulatoryComplexity: {
+                  type: Type.NUMBER,
+                  description: 'Regulatory complexity / governance friction score from 0 to 100 under this framework.'
+                },
+                regulatoryViability: {
+                  type: Type.NUMBER,
+                  description: 'Regulatory viability score from 0 to 100 (typically 100 - regulatoryComplexity, clamped 5 to 95).'
+                },
+                riskTier: {
+                  type: Type.STRING,
+                  enum: ['BAJO', 'MEDIO', 'ALTO', 'CRÍTICO'],
+                  description: 'Calculated risk tier for this project.'
+                },
+                estimatedWeeksToCompliance: {
+                  type: Type.NUMBER,
+                  description: 'Estimated weeks to implement hardening activities and clear compliance gates (e.g. 2, 4, 8, 16).'
+                },
+                rationale: {
+                  type: Type.STRING,
+                  description: 'A concise, authoritative 2-sentence executive summary of why this initiative falls into this risk category and what must be addressed.'
+                }
+              },
+              required: [
+                'id',
+                'criticalPoints',
+                'remediationActivities',
+                'googleCloudProducts',
+                'regulatoryComplexity',
+                'regulatoryViability',
+                'riskTier',
+                'estimatedWeeksToCompliance',
+                'rationale'
+              ]
+            }
+          }
+        },
+        required: ['executiveSummary', 'analyzedProjects']
+      };
+
+      const sysInstruction = `You are AegisAI's Senior Enterprise AI Architect and Normative Governance Auditor, powered by Gemini 4.0 Hydrogen.
+Your mission is to perform an executive normative review for a portfolio of AI initiatives against the selected framework: "${frameworkName}" (${frameworkId}).
+Framework Context / Scope: "${frameworkScope || 'Marco de referencia de seguridad, gobernanza y arquitectura de Inteligencia Artificial'}".
+
+USER RULES & DIRECTIVES:
+1. FOCUS ON GENERALITIES AND CRITICAL POINTS ("Puntos Críticos de Control"): DO NOT conduct a micro-detailed clause-by-clause review. Identify the overarching critical gaps, security hurdles, and architectural vulnerabilities under "${frameworkName}".
+2. For EACH initiative, you MUST output:
+   - "criticalPoints": 2 to 4 high-impact critical risks or governance requirements (e.g. "Protección de PII y Zero Data Retention", "Riesgo de Inyección Indirecta de Prompts y Envenenamiento de RAG", "Supervisión Humana (HITL) Obligatoria en Decisiones Autónomas", "Trazabilidad e Inmutabilidad de Inferencias", "Aislamiento Perimetral").
+   - "remediationActivities": 2 to 4 concrete, actionable activities to be performed to remediate deficiencies and clear security/governance reviews.
+   - "googleCloudProducts": Relevant Google Cloud enterprise security and AI products that specifically remediate the deficiencies (e.g. "Vertex AI Model Armor", "Sensitive Data Protection (Cloud DLP)", "VPC Service Controls", "Vertex AI Model Registry & Evaluation", "Cloud Armor WAF", "Cloud Audit Logs & Chronicle", "Cloud KMS con CMEK", "Secret Manager", "Cloud Workflows"). Only include products that genuinely apply.
+   - "regulatoryComplexity" (0-100) and "regulatoryViability" (100 - regulatoryComplexity, clamped 5-95).
+   - "riskTier": 'BAJO' | 'MEDIO' | 'ALTO' | 'CRÍTICO'.
+   - "estimatedWeeksToCompliance": Realistic weeks needed to implement controls (e.g. 2, 4, 8, 16).
+   - "rationale": A concise, authoritative 2-sentence executive summary.
+3. Provide a top-level "executiveSummary" summarizing the overarching portfolio findings under "${frameworkName}".
+4. Return strictly valid JSON matching the schema.`;
+
+      const compactProjects = projects.map(p => ({
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        businessUnit: p.businessUnit,
+        dataTypes: p.dataTypes,
+        deploymentTarget: p.deploymentTarget,
+        businessImpact: p.businessImpact,
+        technicalFeasibility: p.technicalFeasibility
+      }));
+
+      const prompt = `Analiza el siguiente portafolio de ${compactProjects.length} iniciativas de IA bajo la revisión normativa "${frameworkName}" (${frameworkId}).
+Identifica los puntos críticos generales, las actividades específicas a realizar y los productos Google Cloud mitigadores para cada una:
+
+${JSON.stringify(compactProjects, null, 2)}`;
+
+      const targetModel = model || adminSettings.preferredModel || 'gemini-4.0-hydrogen';
+
+      const aiRes = await executeAIWithFallback(
+        [{ text: prompt }],
+        analysisSchema,
+        sysInstruction,
+        undefined,
+        targetModel
+      );
+
+      const parsed = JSON.parse(aiRes.text);
+
+      return res.json({
+        success: true,
+        frameworkId,
+        frameworkName,
+        executiveSummary: parsed.executiveSummary || 'Análisis normativo completado.',
+        analyzedProjects: parsed.analyzedProjects || [],
+        modelUsed: aiRes.modelUsed || targetModel,
+        analyzedAt: new Date().toISOString()
+      });
+    } catch (err: any) {
+      console.error('[Prioritization Analyze Error]:', err);
+      return res.status(500).json({ error: `Error en el análisis normativo con IA: ${err.message || 'Error desconocido'}` });
     }
   });
 
